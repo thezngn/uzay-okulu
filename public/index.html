@@ -250,6 +250,46 @@ body.lipsync .av.cheer .m-happy,body.lipsync .av.dance .m-happy{opacity:0}
 .sw{width:64%;height:64%;border-radius:50%;box-shadow:inset -6px -8px 0 rgba(0,0,0,.15)}
 .logo .l2 .av{display:block}
 .tapnote{font-size:20px;opacity:.8;margin-top:22px;animation:tw 2.2s infinite}
+/* --- tam boy avatar: bacaklar, kollar, yürüme, dans, zıplama --- */
+.av{transform-origin:50% 100%}
+.av .leg,.av .arm{transform-box:view-box}
+.av .leg-l{transform-origin:87px 236px}.av .leg-r{transform-origin:113px 236px}
+.av .arm-l{transform-origin:54px 198px}.av .arm-r{transform-origin:146px 198px}
+.av.full.cheer .arms-down,.av.dance .arms-down,.av.dance-r .arms-down,.av.jump .arms-down{display:none}
+.av.jump .arms-up,.av.dance-r .arms-up{display:inline}
+.av.jump .m-smile,.av.jump .m-open,.av.dance-r .m-smile,.av.dance-r .m-open{animation:none;opacity:0}
+.av.jump .m-happy,.av.dance-r .m-happy{opacity:1}
+body.talking .av.jump .m-happy,body.talking .av.dance-r .m-happy,body.lipsync .av.jump .m-happy,body.lipsync .av.dance-r .m-happy{opacity:0}
+body.talking .av.jump .m-smile,body.talking .av.dance-r .m-smile{animation:talkA .3s steps(1) infinite}
+body.talking .av.jump .m-open,body.talking .av.dance-r .m-open{animation:talkB .3s steps(1) infinite}
+/* yürüme */
+.av.walk .leg-l{animation:legA .5s ease-in-out infinite alternate}
+.av.walk .leg-r{animation:legA .5s ease-in-out infinite alternate-reverse}
+.av.walk .arm-l{animation:armA .5s ease-in-out infinite alternate-reverse}
+.av.walk .arm-r{animation:armA .5s ease-in-out infinite alternate}
+.av.walk svg{animation:bob .25s ease-in-out infinite alternate}
+@keyframes legA{from{transform:rotate(17deg)}to{transform:rotate(-17deg)}}
+@keyframes armA{from{transform:rotate(16deg)}to{transform:rotate(-16deg)}}
+@keyframes bob{to{transform:translateY(-4px)}}
+.walker .av svg{transform:scaleX(var(--fx,1))}
+.walker .av.walk svg{animation:bobF .25s ease-in-out infinite alternate}
+@keyframes bobF{from{transform:scaleX(var(--fx,1))}to{transform:scaleX(var(--fx,1)) translateY(-4px)}}
+/* dans */
+.av.dance .leg-l,.av.dance-r .leg-l{animation:step .45s ease-in-out infinite alternate}
+.av.dance .leg-r,.av.dance-r .leg-r{animation:step .45s ease-in-out infinite alternate-reverse}
+@keyframes step{from{transform:rotate(10deg)}to{transform:rotate(-4deg)}}
+.av.dance-r{animation:dance 1.1s ease-in-out infinite}
+/* zıplama ve hoplama */
+.av.jump{animation:avJump .8s cubic-bezier(.3,.7,.4,1)}
+@keyframes avJump{0%{transform:none}15%{transform:translateY(6px) scale(1.05,.9)}50%{transform:translateY(-55px) scale(.96,1.05)}80%{transform:translateY(0) scale(1.04,.94)}100%{transform:none}}
+.av.jump .leg-l{animation:tuckL .8s}.av.jump .leg-r{animation:tuckR .8s}
+@keyframes tuckL{50%{transform:rotate(24deg)}}@keyframes tuckR{50%{transform:rotate(-24deg)}}
+.av.hop{animation:avHop .45s ease-out}
+@keyframes avHop{40%{transform:translateY(-18px)}}
+.homepad{height:150px}
+.walkzone{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom);height:150px;pointer-events:none;z-index:4}
+.walker{position:absolute;bottom:2px;left:0;pointer-events:auto;will-change:transform;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+.pnote{font-size:15px;background:rgba(255,95,162,.2);border:1px solid rgba(255,95,162,.5);border-radius:14px;padding:8px 14px;margin-top:16px;max-width:520px}
 .stabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid #f0edf6;border-radius:12px}
 .srow.ok .slabel{color:#1f8a63}
@@ -330,7 +370,55 @@ function defaults(){return{
 function hydrate(s){const d=defaults();return{...d,...s,settings:{...d.settings,...(s.settings||{})},goal:{...d.goal,...(s.goal||{})},streak:{...d.streak,...(s.streak||{})},avatar:{...d.avatar,...(s.avatar||{})}};}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')return hydrate(s);}catch(e){}return defaults();}
 let S=load();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function save(){S.updatedAt=Date.now();writeLocal();cloudSchedule();}
+function writeLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+/* ================= Bulut yedeği (Netlify) =================
+   Aile anahtarı adres çubuğunda (?aile=...) ve ana ekran simgesinde saklanır.
+   iPad verileri silse bile açılışta her şey buluttan geri gelir. */
+const CLOUD={key:null,fromUrl:false,isNew:false,ready:false,busy:false,dirty:false,timer:0,status:'bekliyor',last:0,clipCount:null};
+const KEY_OK=k=>typeof k==='string'&&/^[A-Za-z0-9_-]{20,64}$/.test(k);
+function cloudKeyInit(){
+ const u=new URL(location.href);let k=u.searchParams.get('aile');
+ if(KEY_OK(k))CLOUD.fromUrl=true;else{k=null;try{k=localStorage.getItem('uzay-aile');}catch(e){}}
+ if(!KEY_OK(k)){const b=new Uint8Array(18);crypto.getRandomValues(b);k=btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');CLOUD.isNew=true;}
+ try{localStorage.setItem('uzay-aile',k);}catch(e){}
+ if(u.searchParams.get('aile')!==k){u.searchParams.set('aile',k);try{history.replaceState(null,'',u.toString());}catch(e){}}
+ CLOUD.key=k;}
+function familyUrl(){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('aile',CLOUD.key);return u.toString();}
+function isStandalone(){return navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);}
+function isIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function api(p,opt={}){return fetch('/api/'+p,{...opt,cache:'no-store',headers:{...(opt.headers||{}),'x-aile':CLOUD.key}});}
+function cloudSchedule(ms=2500){if(!CLOUD.key)return;CLOUD.dirty=true;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(()=>cloudPush(),ms);}
+async function cloudPush(keep){
+ if(!CLOUD.ready||!CLOUD.key)return;if(CLOUD.busy){CLOUD.dirty=true;return;}
+ CLOUD.busy=true;CLOUD.dirty=false;const at=S.updatedAt||Date.now();
+ try{const body=JSON.stringify({...S,cloudSeen:at});
+  const r=await api('state',{method:'PUT',headers:{'content-type':'application/json'},body,keepalive:!!keep&&body.length<60000});
+  if(!r.ok)throw new Error(r.status);S.cloudSeen=at;writeLocal();CLOUD.status='ok';CLOUD.last=Date.now();}
+ catch(e){CLOUD.status='hata';CLOUD.dirty=true;}
+ CLOUD.busy=false;if(CLOUD.dirty)cloudSchedule(CLOUD.status==='ok'?1500:15000);}
+async function cloudInit(){
+ if(!CLOUD.key)cloudKeyInit();
+ try{const r=await api('state');
+  if(r.status===200){const c=await r.json();const cu=c.updatedAt||0,lu=S.updatedAt||0,seen=S.cloudSeen||0;
+   if(lu>cu&&seen>=cu){CLOUD.ready=true;cloudPush();}          // bu cihazda daha yeni ilerleme var → buluta yaz
+   else if(cu!==lu){S=hydrate(c);S.cloudSeen=cu;writeLocal();CLOUD.ready=true;cloudRefreshUI();} // buluttaki daha güncel → geri yükle
+   else CLOUD.ready=true;}
+  else if(r.status===404){CLOUD.ready=true;if(S.updatedAt)cloudPush();}
+  else throw new Error(r.status);
+  CLOUD.status='ok';CLOUD.last=Date.now();syncClips();
+ }catch(e){CLOUD.status='hata';setTimeout(cloudInit,20000);}}
+function cloudRefreshUI(){document.title=S.settings.name+' ile Okuma';updateHud();if($('#splash'))splash();else if($('.planets'))home();}
+async function syncClips(){
+ try{const r=await api('clips');if(!r.ok)return;const {clips}=await r.json();const remote=new Set(clips);CLOUD.clipCount=remote.size;
+  for(const c of remote){if(CLIPS.has(c))continue;
+   try{const rr=await api('clip?c='+encodeURIComponent(c));if(rr.ok){const b=await rr.arrayBuffer();await clipPut(c,new Blob([b],{type:'audio/wav'}));CLIPS.add(c);}}catch(e){}}
+  for(const c of [...CLIPS]){if(remote.has(c))continue;const b=await clipGet(c);if(b&&await cloudClipUp(c,b))CLOUD.clipCount++;}
+ }catch(e){}}
+async function cloudClipUp(c,blob){if(!CLOUD.ready)return false;try{const r=await api('clip?c='+encodeURIComponent(c),{method:'PUT',headers:{'content-type':'audio/wav'},body:blob});return r.ok;}catch(e){return false;}}
+async function cloudClipDel(c){try{await api('clip?c='+encodeURIComponent(c),{method:'DELETE'});}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&CLOUD.dirty){clearTimeout(CLOUD.timer);cloudPush(true);}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 
 /* ================= Para ================= */
@@ -345,7 +433,7 @@ function weekEarned(){const ws=weekStart().getTime();return S.ledger.reduce((a,e
 function weekDays(){const ws=weekStart();const out=[];for(let k=0;k<7;k++){const d=new Date(ws);d.setDate(ws.getDate()+k);const r=S.days[dkey(d)];out.push(r?r.earned:0);}return out;}
 function capLeft(mode){const w=S.settings.weeklyCap-weekEarned();if(mode==='noDaily')return Math.max(0,w);return Math.max(0,Math.min(w,S.settings.dailyCap-today().earned));}
 function earn(amt,why,mode='normal'){amt=Math.round(amt);if(amt<=0)return 0;const give=mode==='force'?amt:Math.min(amt,capLeft(mode));if(give<=0)return 0;
- S.balance+=give;today().earned+=give;S.ledger.push({t:Date.now(),amt:give,why});if(S.ledger.length>1500)S.ledger=S.ledger.slice(-1500);save();updateHud();return give;}
+ S.balance+=give;today().earned+=give;S.ledger.push({t:Date.now(),amt:give,why});if(S.ledger.length>800)S.ledger=S.ledger.slice(-800);save();updateHud();return give;}
 function updateHud(){$$('.coinval').forEach(e=>e.textContent=fmtN(S.balance));$$('.pill.coins').forEach(e=>{e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');});}
 function coinPill(clickable){return `<button class="pill coins" ${clickable?'id="coinbtn"':'tabindex="-1"'}>💰 <span class="coinval">${fmtN(S.balance)}</span> <small>${esc(cur())}</small></button>`;}
 
@@ -389,7 +477,7 @@ function showTalker(on){
  const seen=[...app.querySelectorAll('.av')].some(e=>{const r=e.getBoundingClientRect();return r.width>30&&r.bottom>20&&r.top<innerHeight-20&&e.offsetParent!==null;});
  if(seen&&!ovOpen){if(talkerEl)talkerEl.classList.remove('show');return;}
  if(!talkerEl){talkerEl=document.createElement('div');talkerEl.id='talker';document.body.appendChild(talkerEl);}
- if(!talkerEl.classList.contains('show')){talkerEl.innerHTML=avatarHTML(120);void talkerEl.offsetWidth;talkerEl.classList.add('show');}}
+ if(!talkerEl.classList.contains('show')){talkerEl.innerHTML=avatarHTML(92,{crop:'full'});void talkerEl.offsetWidth;talkerEl.classList.add('show');}}
 function ttsP(text,rate,tok){return new Promise(res=>{if(tok!==playTok||!text||!('speechSynthesis' in window))return res();
  try{const u=new SpeechSynthesisUtterance(text);u.lang='tr-TR';if(trVoice)u.voice=trVoice;u.rate=rate||.85;u.pitch=1.1;let done=false;
   const fin=()=>{if(done)return;done=true;setTalking(false);res();};u.onstart=()=>setTalking(true,text.length*110+900);u.onend=u.onerror=fin;setTimeout(fin,text.length*160+2500);speechSynthesis.speak(u);}catch(e){res();}});}
@@ -403,6 +491,8 @@ let AC=null;
 function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
 function tone(freqs,dur=.12,type='sine',vol=.15){const a=ac();if(!a)return;let t=a.currentTime;freqs.forEach(f=>{const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur);t+=dur*.8;});}
 const sfx={ok:()=>tone([660,880,1320],.12,'triangle'),bad:()=>tone([220,180],.18,'sawtooth',.05),coin:()=>tone([988,1319],.09,'square',.05),tap:()=>tone([560],.05,'sine',.08),win:()=>tone([523,659,784,1047,1319],.13,'triangle')};
+// Her ses efektinde avatar da tepki versin
+['ok','coin','win','bad'].forEach(k=>{const f=sfx[k];sfx[k]=(...a)=>{f(...a);try{avReact(k);}catch(e){}};});
 
 /* ================= Kelime yardımcıları ================= */
 function known(){return new Set(S.settings.letters);}
@@ -431,11 +521,12 @@ function repeatMult(id){return (today().acts[id]||0)>=3?.5:1;}
 /* ================= Ekran yardımcıları ================= */
 let timers=[],rafId=0;
 function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t);return t;}
-function stopAll(){timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(rafId);stopVoice();const ov=$('#overlay');ov.className='';ov.innerHTML='';}
-function mascotHTML(){return `<div class="mascot-wrap"><div id="mascot">${avatarHTML(130)}</div><div class="buddy">🦄</div><div class="bubble" id="bubble"></div></div>`;}
+function stopAll(){timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(rafId);cancelAnimationFrame(walkRaf);stopVoice();const ov=$('#overlay');ov.className='';ov.innerHTML='';}
+function mascotHTML(){return `<div class="mascot-wrap"><div id="mascot">${avatarHTML(96,{crop:'full'})}</div><div class="buddy">🦄</div><div class="bubble" id="bubble"></div></div>`;}
 function bubble(t,ms=1600){const b=$('#bubble');if(!b)return;b.textContent=t;b.classList.add('show');clearTimeout(bubble.t);bubble.t=setTimeout(()=>b.classList.remove('show'),ms);}
-function jump(){avAct($('#mascot .av'),'cheer',1100);}
-function think(){avAct($('#mascot .av'),'think',1200);}
+// Tepkiler artık seslerden (sfx) tetikleniyor; bu ikisi geriye uyumluluk için boş.
+function jump(){}
+function think(){}
 function floatReward(got){const el=document.createElement('div');el.className='floaty';el.textContent=got>0?`+${fmtN(got)} ${cur()}`:'⭐';document.body.appendChild(el);setTimeout(()=>el.remove(),1400);if(got>0)sfx.coin();}
 function confetti(n=36){const em=['⭐','✨','🌟','💖','🦄','🎉','💫'];for(let k=0;k<n;k++){const c=document.createElement('div');c.className='conf';c.textContent=rand(em);c.style.left=Math.random()*100+'vw';c.style.animationDuration=(2+Math.random()*2)+'s';c.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),5200);}}
 function overlay(html){const ov=$('#overlay');ov.innerHTML=html;ov.className='show';return ov;}
@@ -787,10 +878,10 @@ function avatarSVG(c,crop){
  const hb=hc[1],hl=hc[2],s=sk[1],ss=sk[2],oc=OUTFIT_COLOR[c.outfit]||'#fff';
  const browC=['pembe','mor'].includes(c.hairColor)?'#4a2f1d':shade(hb,-28);
  const L=hairLayers(c.hair,hb,hl);const id='avc'+(++AVUID);
- const vb=crop==='head'?'32 8 136 136':'0 0 200 240';
+ const full=crop==='full';const vb=crop==='head'?'32 8 136 136':full?'0 0 200 336':'0 0 200 240';
  return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><clipPath id="${id}"><ellipse cx="100" cy="98" rx="50" ry="54"/></clipPath></defs>
  <g class="sway">${L.back}</g>
- <g class="body-g">${c.outfit==='unicorn'?hoodBack(oc):''}<rect x="88" y="130" width="24" height="46" rx="10" fill="${s}"/><path d="M88 148 Q100 160 112 148 L112 158 Q100 168 88 158Z" fill="${ss}" opacity=".55"/>${outfitSVG(c.outfit,s,oc)}${neckSVG(c.neck,c.outfit)}</g>
+ <g class="body-g">${c.outfit==='unicorn'?hoodBack(oc):''}<rect x="88" y="130" width="24" height="46" rx="10" fill="${s}"/><path d="M88 148 Q100 160 112 148 L112 158 Q100 168 88 158Z" fill="${ss}" opacity=".55"/>${full?legsSVG(c.outfit):''}${outfitSVG(c.outfit,s,oc)}${neckSVG(c.neck,c.outfit)}${full?armsDown(oc,s):''}</g>
  <g class="sway">${L.mid}
   <ellipse cx="51" cy="106" rx="8" ry="11" fill="${s}"/><ellipse cx="52.5" cy="107" rx="4" ry="6" fill="${ss}" opacity=".6"/>
   <ellipse cx="149" cy="106" rx="8" ry="11" fill="${s}"/><ellipse cx="147.5" cy="107" rx="4" ry="6" fill="${ss}" opacity=".6"/>
@@ -799,9 +890,24 @@ function avatarSVG(c,crop){
   ${faceSVG(s,ey[1],browC)}${hairFront(c.hair,hb,hl)}${glassesSVG(c.glasses)}${headAcc(c.head)}
  </g>${armsUp(oc,s)}</svg>`;
 }
-function avatarHTML(w,o={}){const h=o.crop==='head'?w:w*1.2;
- return `<div class="av ${o.cls||''}" ${o.id?`id="${o.id}"`:''} style="width:${w}px;height:${h}px;--bd:${(-Math.random()*5).toFixed(2)}s">${avatarSVG(S.avatar,o.crop)}</div>`;}
-function avAct(el,cls,ms){if(!el)return;el.classList.remove('cheer','think');void el.offsetWidth;el.classList.add(cls);clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove(cls),ms);}
+const LEG_COLOR={ceket:'#4a63b8',kedi:'#4a63b8',yildiz:'#2f417f',astronot:'#dfe5ee',unicorn:'#b39dff',prenses:'#ffd1e6'};
+function legsSVG(o){const lc=LEG_COLOR[o]||'#4a63b8',sh='#ff7eb6';
+ const leg=(cls,x)=>`<g class="leg ${cls}"><rect x="${x-10}" y="232" width="20" height="88" rx="9" fill="${lc}" stroke="${shade(lc,-25)}" stroke-width="1.2"/>
+  <path d="M${x-14} 328 Q${x-14} 312 ${x+1} 312 Q${x+17} 313 ${x+18} 328Z" fill="${sh}"/><rect x="${x-15}" y="325" width="34" height="6" rx="3" fill="#fff"/></g>`;
+ let p=leg('leg-l',87)+leg('leg-r',113);
+ if(o==='prenses')p+=`<path d="M46 230 C40 252 32 272 26 290 Q100 302 174 290 C168 272 160 252 154 230Z" fill="${OUTFIT_COLOR.prenses}"/><path d="M26 290 Q100 302 174 290" stroke="#ffd166" stroke-width="3" fill="none"/>`;
+ return p;}
+function armsDown(oc,s){const arm=(cls,x1,x2)=>`<g class="arm ${cls}"><path d="M${x1} 198 L${x2} 252" stroke="${shade(oc,-28)}" stroke-width="18" stroke-linecap="round"/><path d="M${x1} 198 L${x2} 252" stroke="${oc}" stroke-width="15" stroke-linecap="round"/><circle cx="${x2}" cy="263" r="9" fill="${s}"/></g>`;
+ return `<g class="arms-down">${arm('arm-l',54,45)}${arm('arm-r',146,155)}</g>`;}
+function avatarHTML(w,o={}){const h=o.crop==='head'?w:o.crop==='full'?w*1.68:w*1.2;
+ return `<div class="av ${o.crop==='full'?'full':''} ${o.crop==='head'?'crop-head':''} ${o.cls||''}"${o.id?`id="${o.id}"`:''} style="width:${w}px;height:${h}px;--bd:${(-Math.random()*5).toFixed(2)}s">${avatarSVG(S.avatar,o.crop)}</div>`;}
+/* Olaylara/seslere tepki: tam boy avatar zıplar/hoplar/dans eder, büst avatar sevinir */
+const REACT={ok:['jump','cheer',850],coin:['hop','cheer',500],win:['dance-r','cheer',2600],bad:['think','think',1200]};
+function avReact(kind){const m=REACT[kind];if(!m)return;
+ document.querySelectorAll('#app .av, #talker .av').forEach(el=>{if(el.classList.contains('crop-head'))return;
+  const r=el.getBoundingClientRect();if(r.width<20||r.bottom<0||r.top>innerHeight)return;
+  const full=el.classList.contains('full');if(kind==='coin'&&!full)return;avAct(el,full?m[0]:m[1],m[2]);});}
+function avAct(el,cls,ms){if(!el)return;el.classList.remove('cheer','think','jump','hop','dance-r');void el.offsetWidth;el.classList.add(cls);clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove(cls),ms);}
 let talkT=0;
 function setTalking(on,ms){document.body.classList.toggle('talking',!!on);clearTimeout(talkT);
  if(on){showTalker(true);talkT=setTimeout(()=>setTalking(false),ms||4000);}
@@ -813,7 +919,7 @@ function avatarEditor(){
  const full=['outfit','neck'].includes(avCat);
  app.innerHTML=`<div class="topbar"><button class="iconbtn" id="back">🏠</button><div class="title" style="margin:0">👧 Avatarım</div><div class="pill stars">⭐ ${S.stars}</div></div>
   <div class="aved">
-   <div class="avprev"><div class="avstage">${avatarHTML(250,{id:'bigav'})}</div></div>
+   <div class="avprev"><div class="avstage">${avatarHTML(190,{id:'bigav',crop:'full'})}</div></div>
    <div class="avside">
     <div class="avtabs">${AV_CATS.map(([k,ic,lb])=>`<button class="avtab ${k===avCat?'on':''}" data-c="${k}"><span>${ic}</span>${lb}</button>`).join('')}</div>
     <div class="avopts">${items.map(it=>{const id=it[0],cost=avCost(it),own=avOwned(avCat,id),sel=c[avCat]===id;
@@ -868,7 +974,7 @@ function startLevel(id){
   const sb=updateStreak();const stk=newSticker();save();
   const tot=earned+lb+sb;const stars=ratio>=.85?3:ratio>=.6?2:1;
   $('.mascot-wrap')&&($('.mascot-wrap').style.display='none');
-  stage.innerHTML=`<div class="finish"><div class="finav">${avatarHTML(150,{cls:'dance'})}</div><h2>Harika ${esc(S.settings.name)}!</h2>
+  stage.innerHTML=`<div class="finish"><div class="finav">${avatarHTML(115,{crop:'full',cls:'dance'})}</div><h2>Harika ${esc(S.settings.name)}!</h2>
    <div class="fstars">${'⭐'.repeat(stars)}${'<span style="opacity:.3">⭐</span>'.repeat(3-stars)}</div>
    <div class="fsum">${good} / ${total} ilk seferde doğru · +${good} ⭐</div>
    <div class="fmoney">${tot>0?'+'+fmt(tot):'⭐ Kumbara bugün dolu'}</div>
@@ -879,6 +985,24 @@ function startLevel(id){
   sfx.win();confetti();speak([PH('finish')]);
  }
  next();
+}
+
+/* ================= Yürüyen avatar (ana ekranın altında) ================= */
+let walkRaf=0;
+function startWalker(){
+ const z=$('#walkzone'),w=$('#walker');if(!z||!w)return;const av=w.querySelector('.av');
+ let x=Math.random()*Math.max(0,z.clientWidth-w.offsetWidth),dir=Math.random()<.5?1:-1,mode='',until=0,last=performance.now();
+ const set=m=>{mode=m;av.classList.toggle('walk',m==='walk');av.classList.toggle('dance',m==='dance');};
+ set('walk');until=last+2500+Math.random()*2500;
+ const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const W=Math.max(0,z.clientWidth-w.offsetWidth);
+  if(mode==='walk'){x+=dir*65*dt;if(x<=0){x=0;dir=1;}if(x>=W){x=W;dir=-1;}}
+  if(now>until){const r=Math.random();
+   if(mode==='walk'){if(r<.5){set('idle');until=now+1200+Math.random()*1800;}else if(r<.72){set('dance');until=now+2400;}else{dir=-dir;until=now+2000+Math.random()*2500;}}
+   else{if(Math.random()<.5)dir=-dir;set('walk');until=now+2500+Math.random()*3500;}}
+  w.style.transform=`translateX(${x.toFixed(1)}px)`;av.style.setProperty('--fx',dir);
+  walkRaf=requestAnimationFrame(loop);};
+ cancelAnimationFrame(walkRaf);walkRaf=requestAnimationFrame(loop);
+ w.onclick=()=>{sfx.tap();avAct(av,'jump',850);};
 }
 
 /* ================= Ana harita ================= */
@@ -897,7 +1021,10 @@ function home(){
    <button class="bonus" id="bAv">👗<span>Avatarım</span><small>Kendini süsle ⭐</small></button>
    <button class="bonus" id="bMsg">💌<span>Mesaj Yaz</span><small>Gönder, bonus kazan</small></button>
    <button class="bonus" id="bAlbum">🖼️<span>Çıkartmalarım</span><small>${S.stickers.length} / ${STICKERS.length}</small></button>
-  </div>`;
+  </div>
+  <div class="homepad"></div>
+  <div class="walkzone" id="walkzone"><div class="walker" id="walker">${avatarHTML(78,{crop:'full'})}</div></div>`;
+ startWalker();
  $$('.planet').forEach(b=>b.onclick=()=>{sfx.tap();startLevel(b.dataset.id);});
  $('#coinbtn').onclick=bank;$('#gear').onclick=()=>pinGate(parentPanel);
  $('#bBalloon').onclick=balloonGame;$('#bBox').onclick=mysteryBox;$('#bMsg').onclick=messageScreen;$('#bAlbum').onclick=album;
@@ -1035,6 +1162,15 @@ function parentPanel(){
  const dt=t=>new Date(t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
  app.innerHTML=`<div class="parent">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Ebeveyn Paneli</h2><div><button class="pbtn" id="studio">🎙️ Ses Stüdyosu</button><button class="pbtn" id="exit">👧 Oyuna dön</button></div></div>
+ <section><h3>☁️ Bulut yedeği</h3>
+  <p>${CLOUD.status==='ok'?`✅ Yedekleniyor · son yedek ${CLOUD.last?new Date(CLOUD.last).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}):'—'}`:CLOUD.status==='hata'?'⚠️ Şu an buluta ulaşılamıyor (internet olmayabilir). Oyun kaydetmeye devam ediyor; bağlantı gelince yedeklenecek.':'⏳ Buluta bağlanıyor…'}</p>
+  <p class="muted">Bulutta ses kaydı: ${CLOUD.clipCount==null?'…':CLOUD.clipCount}</p>
+  ${isIOS()&&!isStandalone()?`<p style="color:#b4235a"><b>Oyun şu an Safari'de açık.</b> Paylaş → Ana Ekrana Ekle ile ekleyin; bundan sonra hep o simgeden açın.</p>`:''}
+  ${!CLOUD.fromUrl&&isStandalone()?`<p style="color:#b4235a"><b>Ana ekran simgesi eski.</b> Aşağıdaki adresi kopyalayıp Safari'de açın, Paylaş → Ana Ekrana Ekle ile yeni simgeyi ekleyin ve eski simgeyi silin.</p>`:''}
+  <p class="muted">Aile bağlantınız. Gizli tutun: bu adresi açan herkes ilerlemeyi görür ve değiştirebilir. Başka bir cihazda aynı adresi açarsanız aynı ilerleme gelir.</p>
+  <input type="text" readonly id="famurl" value="${esc(familyUrl())}" style="width:100%;font-size:13px">
+  <div><button class="pbtn sec" id="copyfam">Adresi kopyala</button><button class="pbtn sec" id="syncnow">Şimdi yedekle</button></div>
+ </section>
  <section><h3>💰 Bakiye ve ödeme</h3>
   <p style="font-size:28px;margin:4px 0"><b>${fmt(S.balance)}</b> <span class="muted">ödenmeyi bekliyor</span></p>
   <p class="muted">Bu hafta: ${fmt(weekEarned())} / ${fmt(s.weeklyCap)} · Bugün: ${fmt(today().earned)} / ${fmt(s.dailyCap)} · Bugün biten bölüm: ${today().levels}</p>
@@ -1087,6 +1223,9 @@ function parentPanel(){
  window.scrollTo(0,sy);
  $('#exit').onclick=()=>{window.scrollTo(0,0);home();};
  $('#studio').onclick=()=>{window.scrollTo(0,0);studio();};
+ $('#copyfam').onclick=()=>{const t=familyUrl();const done=()=>alert('Adres kopyalandı.');
+  try{navigator.clipboard.writeText(t).then(done,()=>{$('#famurl').select();document.execCommand('copy');done();});}catch(e){$('#famurl').select();document.execCommand('copy');done();}};
+ $('#syncnow').onclick=async()=>{CLOUD.ready?await cloudPush():await cloudInit();await syncClips();parentPanel();};
  $('#pay').onclick=()=>{const a=Math.round(Number($('#payAmt').value)||0);if(a<=0)return;
   if(confirm(`${fmt(a)} ödendi olarak işaretlensin mi? Bakiyeden düşülecek.`)){S.balance-=a;S.ledger.push({t:Date.now(),amt:-a,why:'💸 Ödeme alındı'});save();parentPanel();}};
  const findMsg=t=>S.messages.find(m=>String(m.t)===t);
@@ -1128,7 +1267,7 @@ async function startRec(key,onDone){stopVoice();ac();const st=await ensureMic();
  recorder=new MediaRecorder(st,mt?{mimeType:mt}:undefined);recChunks=[];
  recorder.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data);};
  recorder.onstop=async()=>{clearTimeout(recTimer);const type=(recorder&&recorder.mimeType)||mt||'audio/mp4';recorder=null;
-  try{const wavb=await processClip(new Blob(recChunks,{type}));await clipPut(key,wavb);CLIPS.add(key);BUF.delete(key);onDone(true);}catch(e){onDone(false,e);}};
+  try{const wavb=await processClip(new Blob(recChunks,{type}));await clipPut(key,wavb);CLIPS.add(key);BUF.delete(key);onDone(true);cloudClipUp(key,wavb).then(ok=>{if(ok&&CLOUD.clipCount!=null)CLOUD.clipCount++;});}catch(e){onDone(false,e);}};
  recorder.start();recTimer=setTimeout(stopRec,7000);}
 function stopRec(){try{if(recorder&&recorder.state!=='inactive')recorder.stop();}catch(e){}}
 async function processClip(blob){
@@ -1171,7 +1310,7 @@ function studio(focusKey){
   row.querySelectorAll('.sb').forEach(b=>b.onclick=async()=>{const a=b.dataset.a;
    if(a==='ex'){stopVoice();ttsP(it.t,.8,playTok);}
    else if(a==='play'){speak([{k:it.k,t:''}]);}
-   else if(a==='del'){if(confirm(`“${it.label}” kaydı silinsin mi?`)){await clipDel(it.k);CLIPS.delete(it.k);BUF.delete(it.k);studio();}}
+   else if(a==='del'){if(confirm(`“${it.label}” kaydı silinsin mi?`)){await clipDel(it.k);CLIPS.delete(it.k);BUF.delete(it.k);cloudClipDel(it.k);studio();}}
    else if(a==='rec'){
     if(recorder){if(row.classList.contains('recording'))stopRec();return;}
     try{row.classList.add('recording');b.textContent='⏹';
@@ -1192,7 +1331,8 @@ function splash(){
  stopAll();titleSpoken=false;
  app.innerHTML=`<div class="splash" id="splash"><div class="logo"><span class="l1">🚀</span><span class="l2" style="top:-20px">${avatarHTML(130)}</span><span class="l3">🦄</span></div>
   <h1>${esc(S.settings.name)} ile<br>Okuma</h1><button class="btn huge" id="go">Başla ✨</button>
-  <p class="tapnote" id="tapnote">🔊 Dinlemek için ekrana dokun</p></div>`;
+  <p class="tapnote" id="tapnote">🔊 Dinlemek için ekrana dokun</p>
+  ${!CLOUD.fromUrl&&isStandalone()?'<p class="pnote">👤 Ebeveyn: ilerlemenin korunması için ana ekran simgesini yenileyin (⚙️ → Bulut yedeği).</p>':''}</div>`;
  const sayTitle=()=>{if(titleSpoken)return;titleSpoken=true;const n=$('#tapnote');if(n)n.style.visibility='hidden';speak([PH('title')]);};
  $('#splash').addEventListener('pointerdown',e=>{if(e.target.closest('#go'))return;unlockAudio();sayTitle();});
  $('#go').onclick=()=>{unlockAudio();sfx.win();greeted=true;const first=!titleSpoken;titleSpoken=true;home();
@@ -1207,7 +1347,8 @@ function splash(){
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.title=S.settings.name+' ile Okuma';
 try{$('meta[name="apple-mobile-web-app-title"]').content=document.title;}catch(e){}
-loadClipIndex();
+cloudKeyInit();
+loadClipIndex().then(cloudInit);
 splash();
 </script>
 </body>
