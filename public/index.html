@@ -289,6 +289,21 @@ body.talking .av.jump .m-open,body.talking .av.dance-r .m-open{animation:talkB .
 .homepad{height:150px}
 .walkzone{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom);height:150px;pointer-events:none;z-index:4}
 .walker{position:absolute;bottom:2px;left:0;pointer-events:auto;will-change:transform;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+/* Kitap Gezegeni ve elmas */
+.pill.gems{background:linear-gradient(180deg,#d6f6ff,#8ee3ff);color:#0b4a63;box-shadow:0 4px 0 #3fa9f5}
+.dot.gem{background:#8ee3ff;color:#0b4a63;font-weight:700}
+.bk-timer{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.12);border-radius:999px;padding:8px 20px;margin-bottom:14px;font-size:24px;font-weight:700}
+.bk-clock b{display:inline-block;min-width:44px;text-align:right;font-size:30px}
+.bk-bar{position:relative;display:flex;width:min(38vw,320px);height:14px;border-radius:999px;overflow:hidden;background:#ff6b6b}
+.bk-bar span{display:block;height:100%}
+.bk-bar i{position:absolute;top:-3px;bottom:-3px;width:5px;margin-left:-2px;background:#fff;border-radius:3px;box-shadow:0 0 6px #000;left:0;transition:left .25s linear}
+.bk-gem{min-width:96px;font-size:26px}
+.storycard{background:var(--card);color:var(--ink);border-radius:30px;padding:18px 32px;font-size:clamp(28px,4vw,42px);font-weight:700;line-height:1.38;box-shadow:0 10px 0 #c8bdf0;margin-bottom:14px;max-width:900px}
+.sttitle{font-size:.72em;color:#8e6cff;letter-spacing:3px;margin-bottom:4px}
+.floaty.gemfloat{top:52%;color:#8ee3ff;font-size:44px}
+.gemtxt{color:#8ee3ff}
+.avopt.gemitem{background:#dff6ff}
+.gemtag{position:absolute;top:6px;right:8px;font-size:18px}
 .pnote{font-size:15px;background:rgba(255,95,162,.2);border:1px solid rgba(255,95,162,.5);border-radius:14px;padding:8px 14px;margin-top:16px;max-width:520px}
 .stabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid #f0edf6;border-radius:12px}
@@ -356,7 +371,8 @@ const PHR={
  finish:'Bölüm bitti! Yaşasın!',balloon:'Sadece bu balonları patlat!',balloonEnd:'Süper! Çok balon patlattın!',lock:'Önce birkaç bölüm daha bitirelim!',
  boxTap:'Kutuya dokun!',boxOpen:'Sürpriz! Bak ne çıktı!',boxTomorrow:'Gizemli kutu yarın yine gelecek.',
  msgStart:'Mesajını yaz, sonra gönder.',msgShort:'Biraz daha yaz.',msgSent:'Mesajın gitti! Okununca kumbarana para gelecek.',msgRead:'Mesajın okundu! Kumbarana para geldi!',empty:'Henüz bir şey yazmadın.',
- bank:'Bu benim kumbaram!',buyAsk:'Bunu yıldızla açalım mı?',buyNo:'Biraz daha yıldız toplamam lazım!',buyYes:'Yaşasın! Çok yakıştı!'
+ bank:'Bu benim kumbaram!',buyAsk:'Bunu açalım mı?',buyNo:'Biraz daha yıldız toplamam lazım!',
+ buyNoGem:'Elmas için Kitap Gezegeni’nde okumalıyım!',bookTime:'Süre doldu ama bitirebilirsin!',buyYes:'Yaşasın! Çok yakıştı!'
 };
 
 /* ================= Kayıt ================= */
@@ -364,8 +380,8 @@ const KEY='uzay-okulu-v1';
 function defaults(){return{
  settings:{name:'Hanzade',pin:null,letters:['a','n','e','t','i','l','o','k','u','r','ı','m'],weeklyCap:2500,dailyCap:450,perCorrect:10,levelBonus:30,gameBonus:50,msgBonus:50,streakBonus:100,mysteryMax:60,currency:'TL',syllableColors:true,avatarAllFree:false,ttsFallback:true},
  goal:{name:'',emoji:'🎁',amount:0},
- avatar:{hair:'topuz',hairColor:'kestane',skin:'bugday',eyes:'yesil',outfit:'ceket',neck:'donut',head:'yok',glasses:'yok'},
- stars:10,owned:[],
+ avatar:{hair:'topuz',hairColor:'kestane',skin:'bugday',eyes:'yesil',outfit:'ceket',neck:'donut',head:'yok',glasses:'yok',bag:'yok',shoes:'pembe'},
+ stars:10,gems:0,owned:[],
  balance:0,ledger:[],days:{},stats:{},messages:[],stickers:[],streak:{last:null,count:0}};}
 function hydrate(s){const d=defaults();return{...d,...s,settings:{...d.settings,...(s.settings||{})},goal:{...d.goal,...(s.goal||{})},streak:{...d.streak,...(s.streak||{})},avatar:{...d.avatar,...(s.avatar||{})}};}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')return hydrate(s);}catch(e){}return defaults();}
@@ -527,6 +543,7 @@ function bubble(t,ms=1600){const b=$('#bubble');if(!b)return;b.textContent=t;b.c
 // Tepkiler artık seslerden (sfx) tetikleniyor; bu ikisi geriye uyumluluk için boş.
 function jump(){}
 function think(){}
+function floatGems(n){const el=document.createElement('div');el.className='floaty gemfloat';el.textContent='+'+'💎'.repeat(n);document.body.appendChild(el);setTimeout(()=>el.remove(),1600);}
 function floatReward(got){const el=document.createElement('div');el.className='floaty';el.textContent=got>0?`+${fmtN(got)} ${cur()}`:'⭐';document.body.appendChild(el);setTimeout(()=>el.remove(),1400);if(got>0)sfx.coin();}
 function confetti(n=36){const em=['⭐','✨','🌟','💖','🦄','🎉','💫'];for(let k=0;k<n;k++){const c=document.createElement('div');c.className='conf';c.textContent=rand(em);c.style.left=Math.random()*100+'vw';c.style.animationDuration=(2+Math.random()*2)+'s';c.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),5200);}}
 function overlay(html){const ov=$('#overlay');ov.innerHTML=html;ov.className='show';return ov;}
@@ -543,7 +560,7 @@ function newQ(onFinish){return{firstTry:true,hint:false,finished:false,t0:perfor
  speak(parts){speak((this.index===0&&this.act?[{k:'i:'+this.act.id,t:this.act.intro}]:[]).concat(parts));},
  wrong(el){if(this.finished)return;this.firstTry=false;sfx.bad();think();if(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');setTimeout(()=>el.classList.remove('wrongc'),700);}
   const n=performance.now();this.wt.push(n);if(n-this.t0<900||this.wt.filter(x=>n-x<2200).length>=2){this.wt=[];calmDown();}},
- right(key,sayText){if(this.finished)return;this.finished=true;onFinish({key,firstTry:this.firstTry,hint:this.hint,say:sayText});}};}
+ right(key,sayText){if(this.finished)return;this.finished=true;onFinish({key,firstTry:this.firstTry,hint:this.hint,say:sayText,gems:this.gems||0});}};}
 function bindChoice(stage,q,answer,key,sayText){$$('.tile',stage).forEach(b=>b.onclick=()=>{if(q.finished)return;
  if(b.dataset.v===answer){b.classList.add('correct');q.right(key,sayText);}else{b.classList.add('wrongc');q.wrong(b);}});}
 
@@ -610,6 +627,69 @@ function qSentence(stage,q){
  bindChoice(stage,q,t[0],'c:'+t[0],CS);}
 
 const fontReady=(document.fonts&&document.fonts.load)?Promise.race([Promise.all([document.fonts.load('700 80px Andika'),document.fonts.load('400 80px Andika')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):Promise.resolve();
+
+/* ================= Kitap Gezegeni: okul kitabındaki cümle ve metinler =================
+   a: doğru resim. Metinlerde t bir satır dizisidir. "n" ile başlayanlar aynı harflerle yazılmış yeni cümlelerdir. */
+const BOOK=[
+ {id:'s1',t:'Onat, oteli anlat.',a:'🏨'},{id:'s2',t:'Tan, at otlat.',a:'🐴'},{id:'s3',t:'Onan, eline ot al.',a:'🌱'},
+ {id:'s4',t:'Oltan, olta ile itti.',a:'🎣'},{id:'s5',t:'Tan, ata ot it.',a:'🐴'},{id:'s6',t:"Nil, Onat'a on lale al.",a:'🌷'},
+ {id:'s7',t:"Onan'a et ile ot al.",a:'🥩'},{id:'s8',t:"Tan, Nil'e not ilet.",a:'📝'},
+ {id:'s9',t:'Atakan, iki kot al.',a:'👖'},{id:'s10',t:'Ekin, kalk kek al.',a:'🧁'},{id:'s11',t:'Nine, lekeli atleti at.',a:'🎽'},
+ {id:'s12',t:'Kenan kek tat.',a:'🧁'},{id:'s13',t:'Kaan, teke otlat.',a:'🐐'},{id:'s14',t:'Olkan inek otlat.',a:'🐄'},
+ {id:'s15',t:'İlke, kankanla kal.',a:'👭'},{id:'s16',t:'Lale kolini kilitle.',a:'🔒'},{id:'s17',t:'Atakan tek kat kek al.',a:'🍰'},
+ {id:'s18',t:'Tuana unu elekle ele.',a:'🌾'},{id:'s19',t:"Ulukan, Atakan'a konuk ol.",a:'🏠'},{id:'s20',t:"Utku kule ile kale Ali'nin.",a:'🏰'},
+ {id:'s21',t:'Kutan, una kakao ekle.',a:'🍫'},{id:'s22',t:'Tankut kutu kutu un kullan.',a:'📦'},
+ {id:'s23',t:'Tuna, kekini koltukta unuttu.',a:'🛋️'},{id:'s24',t:'Tuana ile Tankut ilkokullu.',a:'🏫'},
+ {id:'n1',t:'Mert, armut al.',a:'🍐'},{id:'n2',t:'Ela, mumu al.',a:'🕯️'},{id:'n3',t:'Nil, marul al.',a:'🥬'},
+ {id:'n4',t:'Ali, kartalı tut.',a:'🦅'},{id:'n5',t:'Tuna, limon al.',a:'🍋'},{id:'n6',t:'Emre, roket al.',a:'🚀'},
+ {id:'n7',t:'Anne, mantı al.',a:'🥟'},{id:'n8',t:'Tilki ine in.',a:'🦊'},{id:'n9',t:'Lale, kamera al.',a:'📷'},
+ {id:'n10',t:'Murat, kalem al.',a:'✏️'},{id:'n11',t:'Ela, iki elma al.',a:'🍎'},{id:'n12',t:"Arı, Nil'e konar.",a:'🐝'},
+ {id:'n13',t:'Kemal, ekmek al.',a:'🍞'},{id:'n14',t:'Tırtıl, ota tırman.',a:'🐛'},
+ {id:'m1',title:'NANE',a:'🌿',t:['Nine nane al.','Tonton nine nane al.','Naneni ete at.','Naneli eti tat.']},
+ {id:'m2',title:'AT',a:'🌷',t:["Onan, Nil'e at.",'Lila lale at.',"Nil'e on tane lale at.","Nil'e lila lale at."]},
+ {id:'m3',title:'ANLAT',a:'🏖️',t:['Oltan anlat.','Tatilini anlat.','Oltan, otel tatilini anlat.',"Otel tatilini Onat'a anlat."]},
+ {id:'m4',title:'İKİ KİLO İKİ KOLİ',a:'🍫',t:['Okan kakao al.','Keke kakao at.','İki kilo kakao at.','İltekin iki koli al.','İki koli nane al.','Naneni lokantana al.']},
+ {id:'m5',title:'İKİLİ KEK',a:'🧁',t:['Atakan kek al.','İki tane kek al.','Atakan ikili kek al.','İki tane, ikili kek al.']},
+ {id:'m6',title:'KENAN',a:'🌱',t:['Kenan alana in.','Nane ekilen alana in.','Alana kekik ek.','Kenan tek tek kekik ek.']},
+ {id:'m7',title:'UN',a:'🌾',t:['Unu ele.','Tuana unu ele.','Tuana unu elekle ele.','Tuana elenen unu elekten al.','Unu elinle tut.','Tuana unu elinle keke ekle.','Keke un ile kakao ekle.']},
+ {id:'m8',title:'KUKLA',a:'🪆',t:['Altun kukla al.','Kuklana kot etek al.','Ona toka al.','Kokulu kokulu toka al.']},
+ {id:'m9',title:'ANLAT',a:'🏫',t:['Utku anlat.',"Konunu oku, Olkun'a anlat.","Okulunu Tankut'a anlat.",'Konunu tane tane anlat.','Okulunu tane tane anlat.']}
+];
+const bookText=b=>Array.isArray(b.t)?b.t.join(' '):b.t;
+const bookWords=b=>bookText(b).split(/\s+/).filter(Boolean).length;
+function bookPool(){const K=known();const r=BOOK.filter(b=>readable(bookText(b)+(b.title||''),K));return r.length>=5?r:BOOK;}
+// Süre sınırları kelime sayısına göre (saniye): 3💎 / 2💎 / 1💎; sonrası 0
+function bookLimits(b){const w=bookWords(b);return [Math.round(2.5*w+4),Math.round(4*w+6),Math.round(6*w+8)];}
+function qBook(stage,q){
+ const P=bookPool();const story=q.index===ACTS.kitap.count-1;
+ let list=P.filter(b=>Array.isArray(b.t)===story);if(!list.length)list=P;
+ const it=wpick(list,b=>'k:'+b.id,q.recent);q.recent.add('k:'+it.id);
+ const [T3,T2,T1]=bookLimits(it);
+ const pics=[...new Set(BOOK.map(b=>b.a).concat(WORDS.slice(0,40).map(w=>w[1])))].filter(e=>e!==it.a);
+ const opts=shuffle([it.a,...sample(pics,2)]);
+ const lines=Array.isArray(it.t)?it.t:[it.t];
+ stage.innerHTML=`<div class="bk-timer"><span class="bk-clock">⏱ <b id="bkt">0</b> sn</span>
+   <div class="bk-bar"><span style="width:${T3/T1*100}%;background:#4fd8a8"></span><span style="width:${(T2-T3)/T1*100}%;background:#ffd166"></span><span style="width:${(T1-T2)/T1*100}%;background:#ff9f5a"></span><i id="bkn"></i></div>
+   <span class="bk-gem" id="bkg">💎💎💎</span></div>
+  <div class="${lines.length>1?'storycard':'sentcard'}">${it.title?`<div class="sttitle">${esc(it.title)}</div>`:''}${lines.map(l=>`<div>${wordHTML(l)}</div>`).join('')}</div>
+  <button class="hintbtn" id="hint">🔊 Yardım</button>
+  <div class="tiles">${opts.map(o=>`<button class="tile emoji" data-v="${o}">${o}</button>`).join('')}</div>`;
+ if(q.index===0)later(()=>q.speak([]),250);
+ const t0=performance.now();let warned=false;
+ const sec=()=>(performance.now()-t0)/1000;
+ const gemsAt=s=>{let g=s<=T3?3:s<=T2?2:s<=T1?1:0;if(!q.firstTry)g=Math.max(0,g-1);if(q.hint)g=Math.min(g,1);return g;};
+ const tick=()=>{if(q.finished||!document.body.contains(stage))return;const s=sec();
+  $('#bkt',stage).textContent=Math.floor(s);const g=gemsAt(s);$('#bkg',stage).textContent=g?'💎'.repeat(g):'⏰';
+  $('#bkn',stage).style.left=Math.min(100,s/T1*100)+'%';
+  if(s>T1&&!warned){warned=true;bubble(PHR.bookTime,2600);}
+  later(tick,250);};
+ tick();
+ const BS=[{k:'b:'+it.id,t:bookText(it)}];
+ $('#hint',stage).onclick=e=>{q.hint=true;e.currentTarget.classList.add('usedh');speak(BS,.75);};
+ $$('.tile',stage).forEach(b=>b.onclick=()=>{if(q.finished)return;
+  if(b.dataset.v===it.a){q.gems=gemsAt(sec());b.classList.add('correct');q.right('k:'+it.id,lines.length>1?null:BS);}
+  else{b.classList.add('wrongc');q.wrong(b);}});
+}
 
 /* ---- Harflerin yazılış yönü (dik temel harf) ----
    Koordinatlar: 0 = üst çizgi, 50 = orta çizgi, 100 = taban çizgisi, 140 = alt çizgi */
@@ -780,7 +860,8 @@ const ACTS={
  oku:{name:'Okuma Gezegeni',sub:'Oku, resmi bul',emoji:'📖',color:'#4fd8a8',count:8,make:qReadWord,intro:'Kelimeyi oku, doğru resme dokun.'},
  yaz:{name:'Yazı Gezegeni',sub:'Parmağınla yaz',emoji:'✏️',color:'#ffd166',count:5,make:qTrace,intro:'Harfin üstünden parmağınla yaz.'},
  kur:{name:'Kelime Gezegeni',sub:'Duy, kelimeyi kur',emoji:'🔡',color:'#6ec8ff',count:6,make:qBuild,intro:'Kelimeyi dinle, harfleri sırayla diz.'},
- cumle:{name:'Cümle Gezegeni',sub:'Cümleyi oku',emoji:'💬',color:'#ff9f5a',count:6,make:qSentence,intro:'Cümleyi oku, doğru resme dokun.'}
+ cumle:{name:'Cümle Gezegeni',sub:'Cümleyi oku',emoji:'💬',color:'#ff9f5a',count:6,make:qSentence,intro:'Cümleyi oku, doğru resme dokun.'},
+ kitap:{name:'Kitap Gezegeni',sub:'Hızlı oku, 💎 kazan',emoji:'📚',color:'#ff6b8b',count:6,make:qBook,gem:true,moneyMult:2,intro:'Cümleyi oku, sonra resmine dokun. Hızlı okursan daha çok elmas kazanırsın!'}
 };
 Object.keys(ACTS).forEach(k=>ACTS[k].id=k);
 
@@ -791,14 +872,19 @@ const AVC={
  skin:[['bugday','#f0c4a0','#d99f78',0],['acik','#f9dcc6','#eabb9a',0],['esmer','#c98d63','#a86d47',0],['koyu','#8d5a3b','#6c4029',0]],
  eyes:[['yesil','#8ea58b',0],['ela','#a0803f',0],['kahve','#6b4226',0],['mavi','#5b9bd5',0],['mor','#9b6cff',20]],
  outfit:[['ceket','Beyaz ceket',0],['kedi','Kedi kazak',0],['yildiz','Yıldızlı kazak',15],['astronot','Astronot',30],['unicorn','Unicorn kapüşon',30],['prenses','Prenses elbise',40]],
- neck:[['donut','Donut kolye',0],['kalp','Kalp kolye',10],['yok','Kolye yok',0]],
- head:[['yok','Yok',0],['yildizToka','Yıldız toka',10],['kediKulak','Kedi kulak',15],['unicornTac','Unicorn taç',20],['tac','Prenses tacı',40]],
- glasses:[['yok','Gözlük yok',0],['pembe','Pembe gözlük',15],['mavi','Mavi gözlük',15]]
+ neck:[['donut','Donut kolye',0],['kalp','Kalp kolye',10],['yok','Kolye yok',0],['elmasKolye','Elmas kolye',40,'gem']],
+ head:[['yok','Yok',0],['yildizToka','Yıldız toka',10],['kediKulak','Kedi kulak',15],['unicornTac','Unicorn taç',20],['tac','Prenses tacı',40],['sapka','Hasır şapka',25,'gem'],['elmasTac','Elmas taç',60,'gem']],
+ glasses:[['yok','Gözlük yok',0],['pembe','Pembe gözlük',15],['mavi','Mavi gözlük',15],['gunes','Güneş gözlüğü',15,'gem'],['kalpGozluk','Kalp gözlük',25,'gem']],
+ bag:[['yok','Çanta yok',0],['pembeCanta','Pembe çanta',20,'gem'],['yildizCanta','Yıldız çanta',30,'gem'],['unicornCanta','Unicorn çanta',45,'gem']],
+ shoes:[['pembe','Pembe ayakkabı',0],['parlak','Simli ayakkabı',20,'gem'],['bot','Mor bot',30,'gem']]
 };
-const AV_CATS=[['hair','💇‍♀️','Saç'],['hairColor','🎨','Saç rengi'],['eyes','👀','Gözler'],['skin','🖐️','Ten'],['outfit','👕','Kıyafet'],['neck','📿','Kolye'],['head','👑','Taç'],['glasses','👓','Gözlük']];
+const AV_CATS=[['hair','💇‍♀️','Saç'],['hairColor','🎨','Saç rengi'],['eyes','👀','Gözler'],['skin','🖐️','Ten'],['outfit','👕','Kıyafet'],['neck','📿','Kolye'],['head','👑','Taç'],['glasses','👓','Gözlük'],['bag','👜','Çanta'],['shoes','👟','Ayakkabı']];
 const OUTFIT_COLOR={ceket:'#f5f7fa',kedi:'#ffd36b',yildiz:'#2f417f',astronot:'#e6ebf2',unicorn:'#c8b4ff',prenses:'#ff9cc8'};
 const avItem=(cat,id)=>AVC[cat].find(x=>x[0]===id)||AVC[cat][0];
-const avCost=it=>it[it.length-1];
+// Fiyat: son eleman 'gem' ise elmasla, değilse yıldızla açılır
+const avPrice=it=>{const l=it[it.length-1];return l==='gem'?{n:it[it.length-2],cur:'gem'}:{n:l,cur:'star'};};
+const avCost=it=>avPrice(it).n;
+const CUR={star:{ic:'⭐',name:'yıldız',get:()=>S.stars,take:n=>{S.stars-=n;}},gem:{ic:'💎',name:'elmas',get:()=>S.gems||0,take:n=>{S.gems=(S.gems||0)-n;}}};
 function avOwned(cat,id){const it=avItem(cat,id);return avCost(it)===0||S.settings.avatarAllFree||S.owned.includes(cat+':'+id);}
 function shade(h,a){const n=parseInt(h.slice(1),16);const c=v=>Math.max(0,Math.min(255,v));return '#'+((1<<24)+(c((n>>16)+a)<<16)+(c(((n>>8)&255)+a)<<8)+c((n&255)+a)).toString(16).slice(1);}
 function starP(cx,cy,r,fill){let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;d+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1);}return `<path d="${d}Z" fill="${fill}" stroke-linejoin="round"/>`;}
@@ -859,13 +945,26 @@ function hoodBack(oc){return `<path d="M38 124 C30 52 68 20 100 20 C132 20 170 5
  <circle cx="146" cy="44" r="8" fill="#ff8fc4"/><circle cx="156" cy="60" r="8" fill="#ffd166"/><circle cx="162" cy="78" r="8" fill="#8ee3ff"/><circle cx="164" cy="96" r="7" fill="#b9f5c8"/>`;}
 function neckSVG(n,o){if(n==='yok')return '';const hole=o==='ceket'?'#fffdf9':(OUTFIT_COLOR[o]||'#fff');
  const chain=`<path d="M87 168 Q100 196 113 168" stroke="#e8a6d6" stroke-width="2.6" fill="none" stroke-dasharray="0.1 3.4" stroke-linecap="round"/>`;
+ if(n==='elmasKolye')return `<path d="M87 168 Q100 192 113 168" stroke="#c9d6e8" stroke-width="2.4" fill="none"/>${dia(100,198,9)}`;
  if(n==='kalp')return chain+`<path d="M100 207 C88 199 92 190 100 195 C108 190 112 199 100 207Z" fill="#ff5fa2" stroke="#e0407f" stroke-width="1"/>`;
  return chain+`<path d="M92.5 195 L94.5 186.5 L98.5 192.5Z M107.5 195 L105.5 186.5 L101.5 192.5Z" fill="#ff9cc8"/><path d="M98.8 191 L100 182.5 L101.2 191Z" fill="#ffd166"/>
   <circle cx="100" cy="200" r="8.4" fill="#f2d35b" stroke="#d9b13a" stroke-width="1"/><circle cx="100" cy="200" r="2.7" fill="${hole}"/>
   <path d="M95 196 l2 -1 M104 195 l1.5 1.5 M95.5 204 l2 .5 M104 204.5 l1.5 -1.5" stroke="#ff5fa2" stroke-width="1.3" stroke-linecap="round"/>`;}
-function glassesSVG(g){if(g==='yok')return '';const c=g==='pembe'?'#ff5fa2':'#3fa9f5';
+const dia=(cx,cy,s,f='#8ee3ff')=>`<path d="M${cx} ${cy-s} L${cx+s*.85} ${cy-s*.15} L${cx} ${cy+s*1.15} L${cx-s*.85} ${cy-s*.15}Z" fill="${f}" stroke="#3fa9f5" stroke-width="1.3" stroke-linejoin="round"/><path d="M${cx-s*.85} ${cy-s*.15} L${cx+s*.85} ${cy-s*.15} M${cx} ${cy-s} L${cx-s*.3} ${cy-s*.15} L${cx} ${cy+s*1.15} L${cx+s*.3} ${cy-s*.15}Z" stroke="#fff" stroke-width=".8" fill="none" opacity=".8"/>`;
+const heartP=(cx,cy,s)=>`M${cx} ${cy+s} C${cx-s*1.7} ${cy-s*.1} ${cx-s} ${cy-s*1.4} ${cx} ${cy-s*.45} C${cx+s} ${cy-s*1.4} ${cx+s*1.7} ${cy-s*.1} ${cx} ${cy+s}Z`;
+function bagSVG(b){const cfg={
+  pembeCanta:{c:'#ff7eb6',d:'#e0407f',deco:(x,y)=>`<path d="${heartP(x,y-2,6)}" fill="#fff"/>`},
+  yildizCanta:{c:'#2f417f',d:'#1d2b5c',deco:(x,y)=>starP(x,y-2,8,'#ffd166')},
+  unicornCanta:{c:'#ffffff',d:'#b39dff',deco:(x,y)=>`<path d="M${x-3} ${y-17} L${x} ${y-31} L${x+3} ${y-17}Z" fill="#ffd166"/><circle cx="${x-6}" cy="${y-4}" r="2" fill="#2a1a12"/><circle cx="${x+6}" cy="${y-4}" r="2" fill="#2a1a12"/><path d="M${x-12} ${y+5} Q${x} ${y-1} ${x+12} ${y+5}" stroke="#8ee3ff" stroke-width="2.5" fill="none"/><path d="M${x-12} ${y+8} Q${x} ${y+2} ${x+12} ${y+8}" stroke="#ff8fc4" stroke-width="2.5" fill="none"/>`}}[b];
+ if(!cfg)return '';
+ return `<g class="bag"><path d="M64 176 L150 226" stroke="${cfg.d}" stroke-width="5" stroke-linecap="round"/><rect x="134" y="218" width="40" height="32" rx="10" fill="${cfg.c}" stroke="${cfg.d}" stroke-width="2.2"/><path d="M134 229 Q154 236 174 229" stroke="${cfg.d}" stroke-width="2" fill="none"/>${cfg.deco(154,240)}</g>`;}
+function glassesSVG(g){if(g==='yok')return '';
+ if(g==='gunes')return `<path d="M66 99 h30 v8 a12 12 0 0 1 -12 12 h-6 a12 12 0 0 1 -12 -12z M104 99 h30 v8 a12 12 0 0 1 -12 12 h-6 a12 12 0 0 1 -12 -12z" fill="#2b2140" stroke="#ff5fa2" stroke-width="2.5"/><path d="M96 102 Q100 98 104 102 M66 101 L52 98 M134 101 L148 98" stroke="#ff5fa2" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M71 103 l7 0 M109 103 l7 0" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>`;
+ if(g==='kalpGozluk')return `<path d="${heartP(81,105,13)} ${heartP(119,105,13)}" fill="#ff5fa2" fill-opacity=".8" stroke="#e0407f" stroke-width="2.5"/><path d="M94 101 Q100 97 106 101 M64 100 L52 97 M136 100 L148 97" stroke="#e0407f" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="75" cy="99" r="2.5" fill="#fff" opacity=".8"/><circle cx="113" cy="99" r="2.5" fill="#fff" opacity=".8"/>`;const c=g==='pembe'?'#ff5fa2':'#3fa9f5';
  return `<g fill="none" stroke="${c}" stroke-width="3.2"><circle cx="81" cy="106" r="15" fill="#fff" fill-opacity=".12"/><circle cx="119" cy="106" r="15" fill="#fff" fill-opacity=".12"/><path d="M96 104 Q100 100 104 104 M66 103 L52 100 M134 103 L148 100" stroke-linecap="round"/></g>`;}
 function headAcc(h){
+ if(h==='sapka')return `<path d="M64 52 C62 16 138 16 136 52Z" fill="#f6dd9a" stroke="#d9b45c" stroke-width="2"/><ellipse cx="100" cy="53" rx="68" ry="13" fill="#f3d58a" stroke="#d9b45c" stroke-width="2"/><path d="M65 47 Q100 56 135 47" stroke="#ff7eb6" stroke-width="7" fill="none"/><circle cx="127" cy="45" r="7" fill="#ff8fc4"/><circle cx="127" cy="45" r="3" fill="#ffd166"/><path d="M76 28 Q100 20 124 28" stroke="#e8c87a" stroke-width="2" fill="none"/>`;
+ if(h==='elmasTac')return `<path d="M64 60 Q100 32 136 60" stroke="#c9d6e8" stroke-width="6" fill="none" stroke-linecap="round"/>${dia(100,30,12)}${dia(80,42,7)}${dia(120,42,7)}${dia(67,54,4.5)}${dia(133,54,4.5)}`;
  if(h==='yildizToka')return starP(130,62,9,'#ffd166')+starP(130,62,4,'#fff3b0');
  if(h==='kediKulak')return `<path d="M54 72 C60 40 140 40 146 72" stroke="#ff7eb6" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M62 55 L66 26 L85 44Z M138 55 L134 26 L115 44Z" fill="#ff7eb6"/><path d="M67 48 L69 34 L79 44Z M133 48 L131 34 L121 44Z" fill="#ffd1e6"/>`;
  if(h==='unicornTac')return `<path d="M54 72 C60 40 140 40 146 72" stroke="#b388ff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M92 46 L100 8 L108 46Z" fill="#ffd166"/><path d="M94 38 L106 34 M96 28 L104 25 M98 19 L102 17" stroke="#f0a500" stroke-width="2"/>
@@ -881,7 +980,7 @@ function avatarSVG(c,crop){
  const full=crop==='full';const vb=crop==='head'?'32 8 136 136':full?'0 0 200 336':'0 0 200 240';
  return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><clipPath id="${id}"><ellipse cx="100" cy="98" rx="50" ry="54"/></clipPath></defs>
  <g class="sway">${L.back}</g>
- <g class="body-g">${c.outfit==='unicorn'?hoodBack(oc):''}<rect x="88" y="130" width="24" height="46" rx="10" fill="${s}"/><path d="M88 148 Q100 160 112 148 L112 158 Q100 168 88 158Z" fill="${ss}" opacity=".55"/>${full?legsSVG(c.outfit):''}${outfitSVG(c.outfit,s,oc)}${neckSVG(c.neck,c.outfit)}${full?armsDown(oc,s):''}</g>
+ <g class="body-g">${c.outfit==='unicorn'?hoodBack(oc):''}<rect x="88" y="130" width="24" height="46" rx="10" fill="${s}"/><path d="M88 148 Q100 160 112 148 L112 158 Q100 168 88 158Z" fill="${ss}" opacity=".55"/>${full?legsSVG(c.outfit,c.shoes):''}${outfitSVG(c.outfit,s,oc)}${neckSVG(c.neck,c.outfit)}${full?armsDown(oc,s):''}${bagSVG(c.bag)}</g>
  <g class="sway">${L.mid}
   <ellipse cx="51" cy="106" rx="8" ry="11" fill="${s}"/><ellipse cx="52.5" cy="107" rx="4" ry="6" fill="${ss}" opacity=".6"/>
   <ellipse cx="149" cy="106" rx="8" ry="11" fill="${s}"/><ellipse cx="147.5" cy="107" rx="4" ry="6" fill="${ss}" opacity=".6"/>
@@ -891,9 +990,12 @@ function avatarSVG(c,crop){
  </g>${armsUp(oc,s)}</svg>`;
 }
 const LEG_COLOR={ceket:'#4a63b8',kedi:'#4a63b8',yildiz:'#2f417f',astronot:'#dfe5ee',unicorn:'#b39dff',prenses:'#ffd1e6'};
-function legsSVG(o){const lc=LEG_COLOR[o]||'#4a63b8',sh='#ff7eb6';
- const leg=(cls,x)=>`<g class="leg ${cls}"><rect x="${x-10}" y="232" width="20" height="88" rx="9" fill="${lc}" stroke="${shade(lc,-25)}" stroke-width="1.2"/>
-  <path d="M${x-14} 328 Q${x-14} 312 ${x+1} 312 Q${x+17} 313 ${x+18} 328Z" fill="${sh}"/><rect x="${x-15}" y="325" width="34" height="6" rx="3" fill="#fff"/></g>`;
+function legsSVG(o,shoe){const lc=LEG_COLOR[o]||'#4a63b8';
+ const leg=(cls,x)=>{let s=`<rect x="${x-10}" y="232" width="20" height="88" rx="9" fill="${lc}" stroke="${shade(lc,-25)}" stroke-width="1.2"/>`;
+  if(shoe==='bot')s+=`<rect x="${x-12}" y="290" width="25" height="36" rx="8" fill="#8e6cff" stroke="#6b4bf0" stroke-width="1.5"/><path d="M${x-14} 330 Q${x-14} 318 ${x+1} 318 Q${x+18} 319 ${x+19} 330Z" fill="#8e6cff"/><rect x="${x-15}" y="327" width="35" height="6" rx="3" fill="#4a2fb5"/><rect x="${x-12}" y="294" width="25" height="5" fill="#ffd1e6"/>`;
+  else{const col=shoe==='parlak'?'#ffd166':'#ff7eb6';s+=`<path d="M${x-14} 328 Q${x-14} 312 ${x+1} 312 Q${x+17} 313 ${x+18} 328Z" fill="${col}"/><rect x="${x-15}" y="325" width="34" height="6" rx="3" fill="#fff"/>`;
+   if(shoe==='parlak')s+=starP(x-4,319,3.5,'#fff')+starP(x+8,322,2.5,'#fff8d6');}
+  return `<g class="leg ${cls}">${s}</g>`;};
  let p=leg('leg-l',87)+leg('leg-r',113);
  if(o==='prenses')p+=`<path d="M46 230 C40 252 32 272 26 290 Q100 302 174 290 C168 272 160 252 154 230Z" fill="${OUTFIT_COLOR.prenses}"/><path d="M26 290 Q100 302 174 290" stroke="#ffd166" stroke-width="3" fill="none"/>`;
  return p;}
@@ -916,35 +1018,35 @@ function setTalking(on,ms){document.body.classList.toggle('talking',!!on);clearT
 let avCat='hair';
 function avatarEditor(){
  stopAll();const c=S.avatar;const items=AVC[avCat];const isColor=['hairColor','skin','eyes'].includes(avCat);
- const full=['outfit','neck'].includes(avCat);
- app.innerHTML=`<div class="topbar"><button class="iconbtn" id="back">🏠</button><div class="title" style="margin:0">👧 Avatarım</div><div class="pill stars">⭐ ${S.stars}</div></div>
+ const full=['outfit','neck','bag','shoes'].includes(avCat);
+ app.innerHTML=`<div class="topbar"><button class="iconbtn" id="back">🏠</button><div class="title" style="margin:0">👧 Avatarım</div><div style="display:flex;gap:8px"><div class="pill stars">⭐ ${S.stars}</div><div class="pill gems">💎 ${S.gems||0}</div></div></div>
   <div class="aved">
    <div class="avprev"><div class="avstage">${avatarHTML(190,{id:'bigav',crop:'full'})}</div></div>
    <div class="avside">
     <div class="avtabs">${AV_CATS.map(([k,ic,lb])=>`<button class="avtab ${k===avCat?'on':''}" data-c="${k}"><span>${ic}</span>${lb}</button>`).join('')}</div>
     <div class="avopts">${items.map(it=>{const id=it[0],cost=avCost(it),own=avOwned(avCat,id),sel=c[avCat]===id;
-      const prev=isColor?`<span class="sw" style="background:${it[1]}"></span>`:`<div class="thumb">${avatarSVG({...c,[avCat]:id},full?null:'head')}</div>`;
-      return `<button class="avopt ${sel?'sel':''} ${own?'':'lock'}" data-id="${id}">${prev}${own?'':`<span class="cost">🔒 ⭐${cost}</span>`}</button>`;}).join('')}</div>
+      const pr=avPrice(it);const prev=isColor?`<span class="sw" style="background:${it[1]}"></span>`:`<div class="thumb">${avatarSVG({...c,[avCat]:id},full?'full':'head')}</div>`;
+      return `<button class="avopt ${sel?'sel':''} ${own?'':'lock'} ${pr.cur==='gem'?'gemitem':''}" data-id="${id}">${prev}${own?'':`<span class="cost">🔒 ${CUR[pr.cur].ic}${cost}</span>`}${pr.cur==='gem'&&own?'<span class="gemtag">💎</span>':''}</button>`;}).join('')}</div>
    </div></div>`;
  $('#back').onclick=home;
  $$('.avtab').forEach(b=>b.onclick=()=>{sfx.tap();avCat=b.dataset.c;avatarEditor();});
  $$('.avopt').forEach(b=>b.onclick=()=>{const id=b.dataset.id;
   if(avOwned(avCat,id)){S.avatar[avCat]=id;save();sfx.tap();avatarEditor();avAct($('#bigav'),'cheer',1100);return;}
-  const it=avItem(avCat,id),cost=avCost(it);const prev=isColor?`<span class="sw" style="background:${it[1]};width:120px;height:120px;display:inline-block"></span>`:`<div style="width:170px;height:${full?204:170}px;margin:0 auto">${avatarSVG({...c,[avCat]:id},full?null:'head')}</div>`;
-  if(S.stars>=cost){
-   overlay(`<div class="mbox">${prev}<p>⭐ ${cost} yıldız</p><div class="row"><button class="btn" id="buy">Aç ✨</button><button class="btn ghost" style="color:var(--ink);background:#ece6ff" id="nob">Vazgeç</button></div></div>`);
+  const it=avItem(avCat,id),pr=avPrice(it),cost=pr.n,C=CUR[pr.cur];const prev=isColor?`<span class="sw" style="background:${it[1]};width:120px;height:120px;display:inline-block"></span>`:`<div style="width:${full?130:170}px;height:${full?218:170}px;margin:0 auto">${avatarSVG({...c,[avCat]:id},full?'full':'head')}</div>`;
+  if(C.get()>=cost){
+   overlay(`<div class="mbox">${prev}<p>${C.ic} ${cost} ${C.name}</p><div class="row"><button class="btn" id="buy">Aç ✨</button><button class="btn ghost" style="color:var(--ink);background:#ece6ff" id="nob">Vazgeç</button></div></div>`);
    speak([PH('buyAsk')]);
    $('#nob').onclick=closeOverlay;
-   $('#buy').onclick=()=>{S.stars-=cost;S.owned.push(avCat+':'+id);S.avatar[avCat]=id;save();closeOverlay();sfx.win();confetti(30);avatarEditor();avAct($('#bigav'),'cheer',1600);speak([PH('buyYes')]);};
+   $('#buy').onclick=()=>{C.take(cost);S.owned.push(avCat+':'+id);S.avatar[avCat]=id;save();closeOverlay();sfx.win();confetti(30);avatarEditor();avAct($('#bigav'),'cheer',1600);speak([PH('buyYes')]);};
   }else{
-   overlay(`<div class="mbox">${prev}<p>⭐ ${cost-S.stars} yıldız daha topla!</p><button class="btn" id="nob">Tamam</button></div>`);
-   speak([PH('buyNo')]);$('#nob').onclick=closeOverlay;}
+   overlay(`<div class="mbox">${prev}<p>${C.ic} ${cost-C.get()} ${C.name} daha topla!${pr.cur==='gem'?'<br><small>Elmaslar 📚 Kitap Gezegeni’nden kazanılır.</small>':''}</p><button class="btn" id="nob">Tamam</button></div>`);
+   speak([PH(pr.cur==='gem'?'buyNoGem':'buyNo')]);$('#nob').onclick=closeOverlay;}
  });
 }
 
 /* ================= Bölüm akışı ================= */
 function startLevel(id){
- stopAll();const act=ACTS[id];const total=act.count;let i=0,good=0,earned=0;const recent=new Set();const mult=repeatMult(id);
+ stopAll();const act=ACTS[id];const total=act.count;let i=0,good=0,earned=0,gemsLvl=0;const recent=new Set();const mult=repeatMult(id);const mm=act.moneyMult||1;
  app.innerHTML=`<div class="topbar"><button class="iconbtn" id="back">🏠</button><div class="dots">${'<span class="dot"></span>'.repeat(total)}</div>${coinPill(false)}</div>
   <div class="stage" id="stage"></div>${mascotHTML()}`;
  $('#back').onclick=home;
@@ -955,13 +1057,15 @@ function startLevel(id){
   const q=newQ(res=>{
    const st=S.stats[res.key]||(S.stats[res.key]={ok:0,bad:0});const was=mastered(res.key);
    if(res.firstTry)st.ok++;else st.bad++;
-   const pc=S.settings.perCorrect;let amt=res.firstTry?(res.hint?pc*.5:pc):pc*.3;if(was)amt*=.5;amt*=mult;
-   const star=res.firstTry&&!res.hint;if(star){good++;S.stars++;}
+   const pc=S.settings.perCorrect*mm;let amt=res.firstTry?(res.hint?pc*.5:pc):pc*.3;if(was)amt*=.5;amt*=mult;
+   const star=res.firstTry&&!res.hint;if(star)good++;
+   if(act.gem){gemsLvl+=res.gems;S.gems=(S.gems||0)+res.gems;}else if(star)S.stars++;
    const got=earn(Math.max(1,amt),act.emoji+' '+act.name);earned+=got;
-   const d=dots[q.index];d.classList.remove('cur');d.classList.add(star?'good':'ok');if(star)d.textContent='⭐';
+   const d=dots[q.index];d.classList.remove('cur');
+   if(act.gem){d.classList.add(res.gems>=2?'gem':'ok');d.textContent=res.gems?String(res.gems):'';}else{d.classList.add(star?'good':'ok');if(star)d.textContent='⭐';}
    sfx.ok();jump();const pi=Math.floor(Math.random()*PRAISE.length),p=PRAISE[pi];bubble(p);
    if(res.say&&Math.random()<.5)later(()=>speak(res.say),200);else later(()=>speak([{k:'p:'+pi,t:p}]),150);
-   floatReward(got);save();later(next,1500);
+   floatReward(got);if(act.gem&&res.gems)floatGems(res.gems);save();later(next,act.gem?1900:1500);
   });
   q.index=i;q.act=act;q.recent=recent;i++;
   stage.classList.remove('in');void stage.offsetWidth;stage.classList.add('in');stage.innerHTML='';
@@ -969,14 +1073,14 @@ function startLevel(id){
  }
  function finish(){
   const d=today();const ratio=good/total;
-  const lb=earn(S.settings.levelBonus*(ratio>=.6?1:.5)*mult,'🏁 '+act.name+' bitti');
+  const lb=earn(S.settings.levelBonus*(ratio>=.6?1:.5)*mult*mm,'🏁 '+act.name+' bitti');
   d.levels++;d.acts[id]=(d.acts[id]||0)+1;
   const sb=updateStreak();const stk=newSticker();save();
   const tot=earned+lb+sb;const stars=ratio>=.85?3:ratio>=.6?2:1;
   $('.mascot-wrap')&&($('.mascot-wrap').style.display='none');
   stage.innerHTML=`<div class="finish"><div class="finav">${avatarHTML(115,{crop:'full',cls:'dance'})}</div><h2>Harika ${esc(S.settings.name)}!</h2>
    <div class="fstars">${'⭐'.repeat(stars)}${'<span style="opacity:.3">⭐</span>'.repeat(3-stars)}</div>
-   <div class="fsum">${good} / ${total} ilk seferde doğru · +${good} ⭐</div>
+   <div class="fsum">${good} / ${total} ilk seferde doğru · ${act.gem?`<b class="gemtxt">+${gemsLvl} 💎</b>`:`+${good} ⭐`}</div>
    <div class="fmoney">${tot>0?'+'+fmt(tot):'⭐ Kumbara bugün dolu'}</div>
    ${sb?`<div class="fsum">🔥 ${S.streak.count} gün üst üste! Seri bonusu</div>`:''}
    ${stk?`<div class="fsticker">Yeni çıkartma: <span>${stk}</span></div>`:''}
@@ -1010,7 +1114,7 @@ let greeted=false;
 function home(){
  stopAll();const d=today();const capped=capLeft()<=0;const st=streakNow();const name=S.settings.name;
  app.innerHTML=`<div class="hhead"><div class="hello"><button class="hav" id="hav">${avatarHTML(70,{crop:'head'})}</button><span>Merhaba <b>${esc(name)}</b>!</span></div>
-   <div class="hright">${st?`<div class="pill">🔥 ${st}</div>`:''}<div class="pill stars">⭐ ${S.stars}</div>${coinPill(true)}<button class="gear" id="gear" aria-label="Ebeveyn">⚙️</button></div></div>
+   <div class="hright">${st?`<div class="pill">🔥 ${st}</div>`:''}<div class="pill stars">⭐ ${S.stars}</div><div class="pill gems">💎 ${S.gems||0}</div>${coinPill(true)}<button class="gear" id="gear" aria-label="Ebeveyn">⚙️</button></div></div>
   ${goalBar()}
   ${capped?`<div class="banner">🌙 Bugünkü kumbaran doldu! Yarın yeni paralar seni bekliyor. İstersen oynamaya devam et, yıldız toplarsın ⭐</div>`:''}
   <div class="planets">${Object.entries(ACTS).map(([id,a])=>`<button class="planet" data-id="${id}" style="--c:${a.color}"><div class="pemoji">${a.emoji}</div><div class="pname">${a.name}</div><div class="psub">${a.sub}</div><div class="pdots">${'●'.repeat(Math.min(6,d.acts[id]||0))}</div></button>`).join('')}</div>
@@ -1221,7 +1325,7 @@ function parentPanel(){
  <section><h3>🔄 İlerlemeyi sıfırla</h3>
   <p class="muted">Ayarlar, PIN, avatarın görünüşü ve kumbara hedefi korunur. Neleri sıfırlamak istediğinizi seçin:</p>
   <label>Öğrenme ilerlemesi (doğru/yanlış kayıtları, bölümler, seri)<input type="checkbox" id="rp-learn" checked></label>
-  <label>Yıldızlar, çıkartmalar ve yıldızla açılan avatar parçaları<input type="checkbox" id="rp-stars" checked></label>
+  <label>Yıldızlar, elmaslar, çıkartmalar ve bunlarla açılan avatar parçaları<input type="checkbox" id="rp-stars" checked></label>
   <label>Bakiye ve para geçmişi (şu an ${fmt(S.balance)})<input type="checkbox" id="rp-money"></label>
   <label>Mesajlar (${S.messages.length})<input type="checkbox" id="rp-msg"></label>
   <label>Ses kayıtları (${CLIPS.size})<input type="checkbox" id="rp-clips"></label>
@@ -1259,7 +1363,7 @@ function parentPanel(){
   if(!confirm(`Şunlar silinecek: ${pick.join(', ')}.\n\nBu geri alınamaz; bulut yedeği de güncellenir. Devam edilsin mi?`))return;
   const d=defaults();
   if(on('rp-learn')){S.stats={};S.days={};S.streak=d.streak;}
-  if(on('rp-stars')){S.stars=d.stars;S.stickers=[];S.owned=[];Object.keys(S.avatar).forEach(k=>{if(AVC[k]&&!avOwned(k,S.avatar[k]))S.avatar[k]=d.avatar[k];});}
+  if(on('rp-stars')){S.stars=d.stars;S.gems=0;S.stickers=[];S.owned=[];Object.keys(S.avatar).forEach(k=>{if(AVC[k]&&!avOwned(k,S.avatar[k]))S.avatar[k]=d.avatar[k];});}
   if(on('rp-money')){S.balance=0;S.ledger=[];Object.values(S.days).forEach(x=>{x.earned=0;});}
   if(on('rp-msg'))S.messages=[];
   if(on('rp-clips')){for(const k of [...CLIPS]){try{await clipDel(k);}catch(e){}CLIPS.delete(k);BUF.delete(k);cloudClipDel(k);}CLOUD.clipCount=0;}
@@ -1276,6 +1380,7 @@ function clipList(){
   {id:'hece',name:'🧩 Heceler',items:allSyllables().sort((a,b)=>a.localeCompare(b,'tr')).map(s=>({k:'s:'+s,t:s,label:s}))},
   {id:'kelime',name:'📖 Kelimeler',items:P.map(w=>({k:'w:'+w[0],t:w[0],label:w[1]+' '+w[0]}))},
   {id:'cumle',name:'💬 Cümleler',items:sentenceList().map(x=>({k:'c:'+x.s,t:x.s,label:x.s}))},
+  {id:'kitap',name:'📚 Kitap',items:BOOK.map(b=>({k:'b:'+b.id,t:bookText(b),label:(b.title?b.title+': ':'')+bookText(b)}))},
   {id:'talimat',name:'🗣️ Talimatlar',items:Object.values(ACTS).map(a=>({k:'i:'+a.id,t:a.intro,label:a.intro})).concat(Object.entries(PHR).map(([k,t])=>({k:'x:'+k,t,label:t})))},
   {id:'sevinc',name:'🎉 Sevinç',items:PRAISE.map((p,i)=>({k:'p:'+i,t:p,label:p}))}
  ];}
