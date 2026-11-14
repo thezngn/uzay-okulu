@@ -207,8 +207,20 @@ body.talking .av .m-smile{animation:talkA .3s steps(1) infinite}
 body.talking .av .m-open{animation:talkB .3s steps(1) infinite}
 @keyframes talkA{0%{opacity:0}50%{opacity:1}}
 @keyframes talkB{0%{opacity:1}50%{opacity:0}}
-.av.cheer .m-smile,.av.cheer .m-open,.av.dance .m-smile,.av.dance .m-open{animation:none!important;opacity:0!important}
+.av.cheer .m-smile,.av.cheer .m-open,.av.dance .m-smile,.av.dance .m-open{animation:none;opacity:0}
 .av.cheer .m-happy,.av.dance .m-happy{opacity:1}
+/* sevinirken/dans ederken de konuşabilsin */
+body.talking .av.cheer .m-smile,body.talking .av.dance .m-smile{animation:talkA .3s steps(1) infinite}
+body.talking .av.cheer .m-open,body.talking .av.dance .m-open{animation:talkB .3s steps(1) infinite}
+body.talking .av.cheer .m-happy,body.talking .av.dance .m-happy{opacity:0}
+/* kayıtlı seste dudak senkronu */
+body.lipsync .av .m-smile{animation:none;opacity:1}
+body.lipsync .av .m-open{animation:none;opacity:0;transform-box:fill-box;transform-origin:50% 25%;transform:scaleY(var(--mo,1));transition:transform .06s}
+body.lipsync.mo .av .m-smile{opacity:0}
+body.lipsync.mo .av .m-open{opacity:1}
+body.lipsync .av.cheer .m-happy,body.lipsync .av.dance .m-happy{opacity:0}
+#talker{position:fixed;left:calc(env(safe-area-inset-left) + 12px);bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:45;pointer-events:none;transform:translateY(130%);transition:transform .3s ease;filter:drop-shadow(0 8px 12px rgba(0,0,0,.4))}
+#talker.show{transform:none}
 .av.cheer .arms-up,.av.dance .arms-up{display:inline}
 .av.cheer{animation:avjump .5s ease-out 2}
 @keyframes avjump{40%{transform:translateY(-26px)}}
@@ -237,6 +249,7 @@ body.talking .av .m-open{animation:talkB .3s steps(1) infinite}
 .avopt .cost{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:15px;padding:3px 10px;border-radius:999px;white-space:nowrap}
 .sw{width:64%;height:64%;border-radius:50%;box-shadow:inset -6px -8px 0 rgba(0,0,0,.15)}
 .logo .l2 .av{display:block}
+.tapnote{font-size:20px;opacity:.8;margin-top:22px;animation:tw 2.2s infinite}
 .stabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid #f0edf6;border-radius:12px}
 .srow.ok .slabel{color:#1f8a63}
@@ -297,7 +310,8 @@ const SENTENCES=[
 const STICKERS=['🦄','🐱','🚀','🪐','🌈','⭐','🌙','👩‍🚀','🐈','🧁','🎀','🦋','🌸','🍭','🛸','☄️','🌟','🐰','🐼','🦊','🐧','🍓','🎠','👑','💎','🌻','🐬','🦕','🍩','🌍','🐞','🐢','🦉','🍉','🎨','🧸'];
 const PRAISE=['Harika!','Süpersin!','Aferin!','Bravo!','Çok güzel!','Yıldız gibisin!','Muhteşem!'];
 const PHR={
- start:'Hadi uzaya uçalım!',greet:'Merhaba! Hadi bir gezegen seçelim!',calm:'Acele yok! Önce dikkatlice bak, sonra dokun.',
+ get title(){return S.settings.name+' ile Okuma';},
+ start:'Başlayalım!',greet:'Merhaba! Hadi bir gezegen seçelim!',calm:'Acele yok! Önce dikkatlice bak, sonra dokun.',
  traceStart:'Yeşil noktadan başla.',trace1:'Çizginin üstünden git.',trace2:'Okun gösterdiği yöne yaz.',
  finish:'Bölüm bitti! Yaşasın!',balloon:'Sadece bu balonları patlat!',balloonEnd:'Süper! Çok balon patlattın!',lock:'Önce birkaç bölüm daha bitirelim!',
  boxTap:'Kutuya dokun!',boxOpen:'Sürpriz! Bak ne çıktı!',boxTomorrow:'Gizemli kutu yarın yine gelecek.',
@@ -354,9 +368,28 @@ async function preloadClips(){for(const k of CLIPS){try{await getBuf(k);}catch(e
 function recOnly(items,keyFn){if(S.settings.ttsFallback)return items;const r=items.filter(it=>CLIPS.has(keyFn(it)));return r.length>=4?r:items;}
 /* --- Konuşma kuyruğu: kayıt varsa o, yoksa bilgisayar sesi --- */
 let playTok=0,curSrc=null;
-function stopVoice(){playTok++;try{curSrc&&curSrc.stop();}catch(e){}curSrc=null;try{speechSynthesis.cancel();}catch(e){}setTalking(false);}
-function playBuf(buf,tok){return new Promise(res=>{if(tok!==playTok)return res();const a=ac();if(!a)return res();const s=a.createBufferSource();s.buffer=buf;s.connect(a.destination);curSrc=s;
- setTalking(true,buf.duration*1000+300);s.onended=()=>{setTalking(false);res();};s.start();});}
+function stopVoice(){playTok++;try{curSrc&&curSrc.stop();}catch(e){}curSrc=null;try{speechSynthesis.cancel();}catch(e){}stopLip();setTalking(false);}
+function playBuf(buf,tok){return new Promise(res=>{if(tok!==playTok)return res();const a=ac();if(!a)return res();const s=a.createBufferSource();s.buffer=buf;
+ const an=a.createAnalyser();an.fftSize=512;s.connect(an);an.connect(a.destination);curSrc=s;
+ startLip(an,buf.duration);s.onended=()=>{stopLip();res();};s.start();});}
+/* Dudak senkronu: kaydın ses şiddetine göre ağız açılır/kapanır */
+let lipRaf=0,lipT=0;
+function startLip(an,dur){const data=new Uint8Array(an.fftSize);const b=document.body;b.classList.add('lipsync');showTalker(true);let sm=0;
+ cancelAnimationFrame(lipRaf);
+ const loop=()=>{an.getByteTimeDomainData(data);let sum=0;for(let i=0;i<data.length;i++){const x=(data[i]-128)/128;sum+=x*x;}
+  const lv=Math.min(1,Math.sqrt(sum/data.length)*6);sm=lv>sm?sm*.4+lv*.6:sm*.75+lv*.25;
+  b.style.setProperty('--mo',(.45+sm*.9).toFixed(2));b.classList.toggle('mo',sm>.12);lipRaf=requestAnimationFrame(loop);};
+ loop();clearTimeout(lipT);lipT=setTimeout(stopLip,dur*1000+600);}
+function stopLip(){cancelAnimationFrame(lipRaf);clearTimeout(lipT);document.body.classList.remove('lipsync','mo');if(!document.body.classList.contains('talking'))showTalker(false);}
+/* Avatar ekranda görünmüyorsa konuşurken köşeden çıkar */
+let talkerEl=null;
+function showTalker(on){
+ if(!on){if(talkerEl)talkerEl.classList.remove('show');return;}
+ const ov=$('#overlay'),ovOpen=!!(ov&&ov.classList.contains('show'));
+ const seen=[...app.querySelectorAll('.av')].some(e=>{const r=e.getBoundingClientRect();return r.width>30&&r.bottom>20&&r.top<innerHeight-20&&e.offsetParent!==null;});
+ if(seen&&!ovOpen){if(talkerEl)talkerEl.classList.remove('show');return;}
+ if(!talkerEl){talkerEl=document.createElement('div');talkerEl.id='talker';document.body.appendChild(talkerEl);}
+ if(!talkerEl.classList.contains('show')){talkerEl.innerHTML=avatarHTML(120);void talkerEl.offsetWidth;talkerEl.classList.add('show');}}
 function ttsP(text,rate,tok){return new Promise(res=>{if(tok!==playTok||!text||!('speechSynthesis' in window))return res();
  try{const u=new SpeechSynthesisUtterance(text);u.lang='tr-TR';if(trVoice)u.voice=trVoice;u.rate=rate||.85;u.pitch=1.1;let done=false;
   const fin=()=>{if(done)return;done=true;setTalking(false);res();};u.onstart=()=>setTalking(true,text.length*110+900);u.onend=u.onerror=fin;setTimeout(fin,text.length*160+2500);speechSynthesis.speak(u);}catch(e){res();}});}
@@ -770,7 +803,9 @@ function avatarHTML(w,o={}){const h=o.crop==='head'?w:w*1.2;
  return `<div class="av ${o.cls||''}" ${o.id?`id="${o.id}"`:''} style="width:${w}px;height:${h}px;--bd:${(-Math.random()*5).toFixed(2)}s">${avatarSVG(S.avatar,o.crop)}</div>`;}
 function avAct(el,cls,ms){if(!el)return;el.classList.remove('cheer','think');void el.offsetWidth;el.classList.add(cls);clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove(cls),ms);}
 let talkT=0;
-function setTalking(on,ms){document.body.classList.toggle('talking',!!on);clearTimeout(talkT);if(on)talkT=setTimeout(()=>document.body.classList.remove('talking'),ms||4000);}
+function setTalking(on,ms){document.body.classList.toggle('talking',!!on);clearTimeout(talkT);
+ if(on){showTalker(true);talkT=setTimeout(()=>setTalking(false),ms||4000);}
+ else if(!document.body.classList.contains('lipsync'))showTalker(false);}
 
 let avCat='hair';
 function avatarEditor(){
@@ -1150,18 +1185,28 @@ function studio(focusKey){
 }
 
 /* ================= Açılış ================= */
+/* iPad'de ses ancak bir dokunuşla açılabilir: ilk dokunuşta ses motorlarını uyandır */
+function unlockAudio(){ac();try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(e){}}
+let titleSpoken=false;
 function splash(){
- stopAll();
- app.innerHTML=`<div class="splash"><div class="logo"><span class="l1">🚀</span><span class="l2" style="top:-20px">${avatarHTML(130)}</span><span class="l3">🦄</span></div>
-  <h1>${esc(genitive(S.settings.name))}<br>Uzay Okulu</h1><button class="btn huge" id="go">Başla ✨</button></div>`;
- $('#go').onclick=()=>{ac();sfx.win();greeted=true;speak([PH('start')]);home();preloadClips();};
+ stopAll();titleSpoken=false;
+ app.innerHTML=`<div class="splash" id="splash"><div class="logo"><span class="l1">🚀</span><span class="l2" style="top:-20px">${avatarHTML(130)}</span><span class="l3">🦄</span></div>
+  <h1>${esc(S.settings.name)} ile<br>Okuma</h1><button class="btn huge" id="go">Başla ✨</button>
+  <p class="tapnote" id="tapnote">🔊 Dinlemek için ekrana dokun</p></div>`;
+ const sayTitle=()=>{if(titleSpoken)return;titleSpoken=true;const n=$('#tapnote');if(n)n.style.visibility='hidden';speak([PH('title')]);};
+ $('#splash').addEventListener('pointerdown',e=>{if(e.target.closest('#go'))return;unlockAudio();sayTitle();});
+ $('#go').onclick=()=>{unlockAudio();sfx.win();greeted=true;const first=!titleSpoken;titleSpoken=true;home();
+  speak(first?[PH('title'),PH('start')]:[PH('start')]);preloadClips();};
+ // Tarayıcı izin veriyorsa (ör. ses daha önce açıldıysa) dokunmadan da oku
+ later(()=>{if(AC&&AC.state==='running')sayTitle();},500);
 }
 
 (function sky(){const sk=$('#sky');let h='';for(let i=0;i<90;i++){const s=1+Math.random()*2.5;h+=`<div class="star" style="left:${Math.random()*100}%;top:${Math.random()*100}%;width:${s}px;height:${s}px;animation-delay:${-Math.random()*4}s"></div>`;}
  h+='<div class="deco" style="right:4%;top:12%;font-size:110px">🪐</div><div class="deco" style="left:3%;bottom:8%;font-size:80px">🌙</div><div class="deco" style="left:45%;top:70%;font-size:60px">🛸</div>';sk.innerHTML=h;})();
 (function icon(){try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,180,180);g.addColorStop(0,'#8e6cff');g.addColorStop(1,'#ff7eb6');x.fillStyle=g;x.fillRect(0,0,180,180);x.font='110px serif';x.textAlign='center';x.textBaseline='middle';x.fillText('🦄',90,100);$('#appleIcon').href=c.toDataURL('image/png');}catch(e){}})();
 document.addEventListener('gesturestart',e=>e.preventDefault());
-document.title=genitive(S.settings.name)+' Uzay Okulu';
+document.title=S.settings.name+' ile Okuma';
+try{$('meta[name="apple-mobile-web-app-title"]').content=document.title;}catch(e){}
 loadClipIndex();
 splash();
 </script>
