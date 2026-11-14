@@ -1214,9 +1214,18 @@ function parentPanel(){
   <button class="pbtn sec" id="testv">Sesi dene</button>
  </section>
  <section><h3>💾 Yedek</h3>
-  <p class="muted">Veriler yalnızca bu cihazda, bu tarayıcıda saklanır. Arada bir yedeği kopyalayıp Notlar’a yapıştırın.</p>
+  <p class="muted">Veriler bu cihazda ve bulut yedeğinde saklanır. Ek güvence isterseniz bu metin yedeğini kopyalayıp Notlar’a yapıştırabilirsiniz (ses kayıtlarını içermez).</p>
   <button class="pbtn sec" id="exp">Yedeği kopyala</button><button class="pbtn sec" id="imp">Yapıştırılan yedeği yükle</button>
   <textarea id="bk" placeholder="Yedek metni burada"></textarea>
+ </section>
+ <section><h3>🔄 İlerlemeyi sıfırla</h3>
+  <p class="muted">Ayarlar, PIN, avatarın görünüşü ve kumbara hedefi korunur. Neleri sıfırlamak istediğinizi seçin:</p>
+  <label>Öğrenme ilerlemesi (doğru/yanlış kayıtları, bölümler, seri)<input type="checkbox" id="rp-learn" checked></label>
+  <label>Yıldızlar, çıkartmalar ve yıldızla açılan avatar parçaları<input type="checkbox" id="rp-stars" checked></label>
+  <label>Bakiye ve para geçmişi (şu an ${fmt(S.balance)})<input type="checkbox" id="rp-money"></label>
+  <label>Mesajlar (${S.messages.length})<input type="checkbox" id="rp-msg"></label>
+  <label>Ses kayıtları (${CLIPS.size})<input type="checkbox" id="rp-clips"></label>
+  <button class="pbtn danger" id="rp-go">Seçilenleri sıfırla</button>
  </section>
  <section><h3>🔐 Güvenlik</h3><button class="pbtn sec" id="chpin">PIN değiştir</button><button class="pbtn danger" id="reset">Her şeyi sıfırla</button></section>
  </div>`;
@@ -1244,6 +1253,17 @@ function parentPanel(){
  $('#exp').onclick=()=>{const t=JSON.stringify(S);$('#bk').value=t;try{navigator.clipboard.writeText(t).then(()=>alert('Yedek kopyalandı.'),()=>{});}catch(e){}};
  $('#imp').onclick=()=>{try{const o=JSON.parse($('#bk').value);if(!o||!o.settings)throw 0;if(confirm('Bu yedek yüklensin mi? Şimdiki veriler değişecek.')){S=hydrate(o);save();parentPanel();}}catch(e){alert('Yedek metni okunamadı.');}};
  $('#chpin').onclick=()=>{S.settings.pin=null;save();pinGate(parentPanel);};
+ $('#rp-go').onclick=async()=>{const on=id=>$('#'+id).checked;
+  const pick=[['rp-learn','öğrenme ilerlemesi'],['rp-stars','yıldızlar ve çıkartmalar'],['rp-money','bakiye ve para geçmişi'],['rp-msg','mesajlar'],['rp-clips','ses kayıtları']].filter(([id])=>on(id)).map(x=>x[1]);
+  if(!pick.length){alert('Önce sıfırlanacakları seçin.');return;}
+  if(!confirm(`Şunlar silinecek: ${pick.join(', ')}.\n\nBu geri alınamaz; bulut yedeği de güncellenir. Devam edilsin mi?`))return;
+  const d=defaults();
+  if(on('rp-learn')){S.stats={};S.days={};S.streak=d.streak;}
+  if(on('rp-stars')){S.stars=d.stars;S.stickers=[];S.owned=[];Object.keys(S.avatar).forEach(k=>{if(AVC[k]&&!avOwned(k,S.avatar[k]))S.avatar[k]=d.avatar[k];});}
+  if(on('rp-money')){S.balance=0;S.ledger=[];Object.values(S.days).forEach(x=>{x.earned=0;});}
+  if(on('rp-msg'))S.messages=[];
+  if(on('rp-clips')){for(const k of [...CLIPS]){try{await clipDel(k);}catch(e){}CLIPS.delete(k);BUF.delete(k);cloudClipDel(k);}CLOUD.clipCount=0;}
+  save();if(CLOUD.ready)cloudPush();alert('Sıfırlandı.');parentPanel();};
  $('#reset').onclick=()=>{if(confirm('Bakiye, geçmiş, çıkartmalar ve ayarlar silinsin mi?')&&confirm('Emin misiniz? Bu geri alınamaz.')){try{localStorage.removeItem(KEY);}catch(e){}S=defaults();save();splash();}};
 }
 
