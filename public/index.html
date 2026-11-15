@@ -740,7 +740,16 @@ const bookWords=b=>bookText(b).split(/\s+/).filter(Boolean).length;
 function bookPool(){const K=known();const r=BOOK.filter(b=>readable(bookText(b)+(b.title||''),K));return r.length>=5?r:BOOK;}
 // Süre sınırları kelime sayısına göre (saniye), %30 uzatılmış: 5💎 / 4 / 3 / 2 / 1; sonrası 0
 const GEM_COLORS=['#4fd8a8','#9be36b','#ffd166','#ffad5a','#ff8a5a'];
-function bookLimits(b){const w=bookWords(b);return [2.5*w+4,3.3*w+5,4.2*w+6,5.1*w+7,6*w+8].map(x=>Math.round(x*1.3));}
+const bookDefault=w=>[2.5*w+4,3.3*w+5,4.2*w+6,5.1*w+7,6*w+8].map(x=>x*1.3);
+/* Uyarlanır süre: son 14 günde ilk denemede yardımsız okunan cümlelerden kelime başına saniye (en az 60 kelime veri gerekir) */
+function myPace(){if(S.settings.adaptiveTime===false)return null;let rw=0,rs=0;
+ for(let k=0;k<14;k++){const d=new Date();d.setDate(d.getDate()-k);const r=S.days[dkey(d)];if(r&&r.rs>0){rw+=r.rw||0;rs+=r.rs;}}
+ return rw>=60?rs/rw:null;}
+// Kendi ortalama hızı = 4💎; 5💎 için ~%15 daha hızlı. Asla standarttan uzun, asla standardın %55'inden kısa değil.
+function bookLimits(b){const w=bookWords(b),def=bookDefault(w),spw=myPace();
+ if(!spw)return def.map(Math.round);
+ const t=w*spw+2,her=[.87,1,1.15,1.35,1.6].map(k=>t*k+1);
+ return def.map((d,i)=>Math.round(Math.min(d,Math.max(d*.55,her[i]))));}
 function qBook(stage,q){
  const P=bookPool();const story=q.index===ACTS.kitap.count-1;
  let list=P.filter(b=>Array.isArray(b.t)===story);if(!list.length)list=P;
@@ -1402,11 +1411,17 @@ function readSpeedSec(){
  const vals=rows.filter(r=>r.w);const mx=Math.max(20,...rows.map(r=>r.w));
  const avg=vals.length?Math.round(vals.reduce((a,r)=>a+r.w,0)/vals.length):0;
  const recs=Object.keys(S.bookBest||{}).length;
+ const spw=myPace(),ex=bookDefault(4)[2],cur=bookLimits({t:'a a a a'})[2];
+ const adapt=S.settings.adaptiveTime===false?'⏸️ Süre ayarlama kapalı; standart süreler kullanılıyor.'
+  :spw?`🎯 Süreler Hanzade'nin hızına göre ayarlanıyor: ${cur<Math.round(ex)?`hedefler standarttan <b>%${Math.round((1-cur/ex)*100)}</b> daha kısa`:'şu an standart sürelerde'} (4 kelimelik cümlede 3 💎 sınırı: ${cur} sn).`
+  :'🎯 Süre ayarlama, son 14 günde en az 60 kelime okununca başlayacak.';
  return `<section><h3>📈 Okuma hızı (Kitap Gezegeni)</h3>${vals.length?`
   <p style="margin:4px 0">Bugün: <b>${rows[13].w||'—'}</b> kelime/dk · 14 gün ortalaması: <b>${avg}</b> · En iyi gün: <b>${Math.max(...vals.map(r=>r.w))}</b></p>
   <div class="pweek" style="height:130px">${rows.map(r=>`<div title="${r.n} kelime"><i style="height:${Math.round(r.w/mx*78)}%;background:#ff6b8b"></i>${r.w||''}<br>${r.lab}</div>`).join('')}</div>
   <p class="muted">Sadece ilk denemede ve yardımsız doğru okunan cümleler sayılır; süreye resmi seçme anı da dahildir, yani gerçek okuma hızı biraz daha yüksektir. Kaynaklar 1. sınıf sonu için kabaca dakikada 40-60 kelime gösteriyor, ama asıl önemli olan Hanzade'nin kendi çizgisinin yükselmesi. Rekoru kayıtlı cümle sayısı: ${recs}.</p>`
-  :'<p class="muted">Henüz veri yok. Kitap Gezegeni oynandıkça burada günlük okuma hızı (kelime/dakika) görünür.</p>'}</section>`;}
+  :'<p class="muted">Henüz veri yok. Kitap Gezegeni oynandıkça burada günlük okuma hızı (kelime/dakika) görünür.</p>'}
+  <p style="margin:8px 0 4px">${adapt}</p>
+  <label>Kitap Gezegeni sürelerini okuma hızına göre ayarla<input type="checkbox" id="adapt" ${S.settings.adaptiveTime===false?'':'checked'}></label></section>`;}
 function parentPanel(){
  stopAll();const s=S.settings,sy=window.scrollY;const K=known();
  const readableCount=WORDS.filter(w=>readable(w[0],K)).length;
@@ -1506,6 +1521,7 @@ function parentPanel(){
  $$('[data-g]').forEach(i=>i.onchange=()=>{const k=i.dataset.g;S.goal[k]=k==='amount'?Math.max(0,Math.round(Number(i.value)||0)):i.value.trim();save();});
  $('#sylc').onchange=e=>{s.syllableColors=e.target.checked;save();};
  $('#avfree').onchange=e=>{s.avatarAllFree=e.target.checked;save();};
+ $('#adapt').onchange=e=>{s.adaptiveTime=e.target.checked;save();parentPanel();};
  $('#testv').onclick=()=>say(`Merhaba ${s.name}! Elma, kalem, limon.`);
  $('#exp').onclick=()=>{const t=JSON.stringify(S);$('#bk').value=t;try{navigator.clipboard.writeText(t).then(()=>alert('Yedek kopyalandı.'),()=>{});}catch(e){}};
  $('#imp').onclick=()=>{try{const o=JSON.parse($('#bk').value);if(!o||!o.settings)throw 0;if(confirm('Bu yedek yüklensin mi? Şimdiki veriler değişecek.')){S=hydrate(o);save();parentPanel();}}catch(e){alert('Yedek metni okunamadı.');}};
