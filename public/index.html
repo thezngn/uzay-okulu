@@ -993,13 +993,9 @@ const OUTFIT_COLOR={ceket:'#f5f7fa',kedi:'#ffd36b',yildiz:'#2f417f',astronot:'#e
 const PET_EMOJI={kedi:'🐈',kopek:'🐕',tavsan:'🐇',hamster:'🐹',kaplumbaga:'🐢',penguen:'🐧',panda:'🐼',tilki:'🦊',papagan:'🦜',ahtapot:'🐙',unicorn:'🦄',ejderha:'🐉'};
 const FX_ICON={yildizTozu:'✨',kalpler:'💖',muzik:'🎵',kar:'❄️',balonlar:'🎈',kelebek:'🦋',aura:'🌟',gokkusagi:'🌈'};
 const avItem=(cat,id)=>AVC[cat].find(x=>x[0]===id)||AVC[cat][0];
-// Renk seçeneklerinin okunacak adları (diğer parçaların adı listede yazılı)
-const COLOR_NAMES={hairColor:{kestane:'Kestane',koyu:'Koyu kahve',siyah:'Siyah',sari:'Sarı',kizil:'Kızıl',pembe:'Pembe',mor:'Mor'},
- skin:{bugday:'Buğday',acik:'Açık',esmer:'Esmer',koyu:'Koyu'},eyes:{yesil:'Yeşil',ela:'Ela',kahve:'Kahverengi',mavi:'Mavi',mor:'Mor'}};
-const itemName=(cat,it)=>(COLOR_NAMES[cat]&&COLOR_NAMES[cat][it[0]])||it[1];
+// Avatar sekmelerinin adı seslendirilir
 const tabName=cat=>(AV_CATS.find(x=>x[0]===cat)||[])[2]||cat;
 const sayTab=cat=>({k:'a:'+cat,t:tabName(cat)});
-const sayItem=(cat,id)=>({k:'v:'+cat+':'+id,t:itemName(cat,avItem(cat,id))});
 // Fiyat: son eleman 'gem' ise elmasla, değilse yıldızla açılır
 const avPrice=it=>{const l=it[it.length-1];return l==='gem'?{n:it[it.length-2],cur:'gem'}:{n:l,cur:'star'};};
 const avCost=it=>avPrice(it).n;
@@ -1186,16 +1182,16 @@ function avatarEditor(){
  $('#back').onclick=home;
  $$('.avtab').forEach(b=>b.onclick=()=>{sfx.tap();avCat=b.dataset.c;avatarEditor();speak([sayTab(avCat)]);});
  $$('.avopt').forEach(b=>b.onclick=()=>{const id=b.dataset.id;
-  if(avOwned(avCat,id)){S.avatar[avCat]=id;save();sfx.tap();avatarEditor();avAct($('#bigav'),'cheer',1100);speak([sayItem(avCat,id)]);return;}
+  if(avOwned(avCat,id)){S.avatar[avCat]=id;save();sfx.tap();avatarEditor();avAct($('#bigav'),'cheer',1100);return;}
   const it=avItem(avCat,id),pr=avPrice(it),cost=pr.n,C=CUR[pr.cur];const prev=isColor?`<span class="sw" style="background:${it[1]};width:120px;height:120px;display:inline-block"></span>`:isEmo?`<div style="font-size:110px;line-height:1.1">${emo(id)}</div><p style="margin:0">${esc(it[1])}</p>`:`<div style="width:${full?130:170}px;height:${full?218:170}px;margin:0 auto">${avatarSVG({...c,[avCat]:id},full?'full':'head')}</div>`;
   if(C.get()>=cost){
    overlay(`<div class="mbox">${prev}<p>${C.ic} ${cost} ${C.name}</p><div class="row"><button class="btn" id="buy">Aç ✨</button><button class="btn ghost" style="color:var(--ink);background:#ece6ff" id="nob">Vazgeç</button></div></div>`);
-   speak([sayItem(avCat,id),PH('buyAsk')]);
+   speak([PH('buyAsk')]);
    $('#nob').onclick=closeOverlay;
    $('#buy').onclick=()=>{C.take(cost);S.owned.push(avCat+':'+id);S.avatar[avCat]=id;save();closeOverlay();sfx.win();confetti(30);avatarEditor();avAct($('#bigav'),'cheer',1600);speak([PH('buyYes')]);};
   }else{
    overlay(`<div class="mbox">${prev}<p>${C.ic} ${cost-C.get()} ${C.name} daha topla!${pr.cur==='gem'?'<br><small>Elmaslar 📚 Kitap Gezegeni’nden kazanılır.</small>':''}</p><button class="btn" id="nob">Tamam</button></div>`);
-   speak([sayItem(avCat,id),PH(pr.cur==='gem'?'buyNoGem':'buyNo')]);$('#nob').onclick=closeOverlay;}
+   speak([PH(pr.cur==='gem'?'buyNoGem':'buyNo')]);$('#nob').onclick=closeOverlay;}
  });
 }
 
@@ -1556,8 +1552,7 @@ function clipList(){
   {id:'hece',name:'🧩 Heceler',items:allSyllables().sort((a,b)=>a.localeCompare(b,'tr')).map(s=>({k:'s:'+s,t:s,label:s}))},
   {id:'kelime',name:'📖 Kelimeler',items:P.map(w=>({k:'w:'+w[0],t:w[0],label:w[1]+' '+w[0]}))},
   {id:'cumle',name:'💬 Cümleler',items:sentenceList().map(x=>({k:'c:'+x.s,t:x.s,label:x.s}))},
-  {id:'avatar',name:'👗 Avatar',items:AV_CATS.map(([c,ic,lb])=>({k:'a:'+c,t:lb,label:ic+' '+lb,hint:'sekme adı'}))
-    .concat(AV_CATS.flatMap(([c,ic])=>AVC[c].map(it=>({k:'v:'+c+':'+it[0],t:itemName(c,it),label:(c==='pet'?(PET_EMOJI[it[0]]||ic):c==='fx'?(FX_ICON[it[0]]||ic):ic)+' '+itemName(c,it)}))))},
+  {id:'avatar',name:'👗 Avatar',items:AV_CATS.map(([c,ic,lb])=>({k:'a:'+c,t:lb,label:ic+' '+lb,hint:'avatar ekranındaki sekme adı'}))},
   {id:'kitap',name:'📚 Kitap',items:BOOK.map(b=>({k:'b:'+b.id,t:bookText(b),label:(b.title?b.title+': ':'')+bookText(b)}))},
   {id:'talimat',name:'🗣️ Talimatlar',items:Object.values(ACTS).map(a=>({k:'i:'+a.id,t:a.intro,label:a.intro})).concat(Object.entries(PHR).map(([k,t])=>({k:'x:'+k,t,label:t})))},
   {id:'sevinc',name:'🎉 Sevinç',items:PRAISE.map((p,i)=>({k:'p:'+i,t:p,label:p}))}
