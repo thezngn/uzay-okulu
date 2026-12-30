@@ -708,32 +708,9 @@ function qSentence(stage,q){
 
 const fontReady=(document.fonts&&document.fonts.load)?Promise.race([Promise.all([document.fonts.load('700 80px Andika'),document.fonts.load('400 80px Andika')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):Promise.resolve();
 
-/* ================= Kitap Gezegeni: okul kitabındaki cümle ve metinler =================
-   a: doğru resim. Metinlerde t bir satır dizisidir. "n" ile başlayanlar aynı harflerle yazılmış yeni cümlelerdir. */
+/* ================= Kitap Gezegeni: okul kitabındaki metinler =================
+   a: doğru resim. Metinlerde t bir satır dizisidir. */
 const BOOK=[
- {id:'s1',t:'Onat, oteli anlat.',a:'🏨'},{id:'s2',t:'Tan, at otlat.',a:'🐴'},{id:'s3',t:'Onan, eline ot al.',a:'🌱'},
- {id:'s4',t:'Oltan, olta ile itti.',a:'🎣'},{id:'s5',t:'Tan, ata ot it.',a:'🐴'},{id:'s6',t:"Nil, Onat'a on lale al.",a:'🌷'},
- {id:'s7',t:"Onan'a et ile ot al.",a:'🥩'},{id:'s8',t:"Tan, Nil'e not ilet.",a:'📝'},
- {id:'s9',t:'Atakan, iki kot al.',a:'👖'},{id:'s10',t:'Ekin, kalk kek al.',a:'🧁'},{id:'s11',t:'Nine, lekeli atleti at.',a:'🎽'},
- {id:'s12',t:'Kenan kek tat.',a:'🧁'},{id:'s13',t:'Kaan, teke otlat.',a:'🐐'},{id:'s14',t:'Olkan inek otlat.',a:'🐄'},
- {id:'s15',t:'İlke, kankanla kal.',a:'👭'},{id:'s16',t:'Lale kolini kilitle.',a:'🔒'},{id:'s17',t:'Atakan tek kat kek al.',a:'🍰'},
- {id:'s18',t:'Tuana unu elekle ele.',a:'🌾'},{id:'s19',t:"Ulukan, Atakan'a konuk ol.",a:'🏠'},{id:'s20',t:"Utku kule ile kale Ali'nin.",a:'🏰'},
- {id:'s21',t:'Kutan, una kakao ekle.',a:'🍫'},{id:'s22',t:'Tankut kutu kutu un kullan.',a:'📦'},
- {id:'s23',t:'Tuna, kekini koltukta unuttu.',a:'🛋️'},{id:'s24',t:'Tuana ile Tankut ilkokullu.',a:'🏫'},
- {id:'n1',t:'Mert, armut al.',a:'🍐'},{id:'n2',t:'Ela, mumu al.',a:'🕯️'},{id:'n3',t:'Nil, marul al.',a:'🥬'},
- {id:'n4',t:'Ali, kartalı tut.',a:'🦅'},{id:'n5',t:'Tuna, limon al.',a:'🍋'},{id:'n6',t:'Emre, roket al.',a:'🚀'},
- {id:'n7',t:'Anne, mantı al.',a:'🥟'},{id:'n8',t:'Tilki ine in.',a:'🦊'},{id:'n9',t:'Lale, kamera al.',a:'📷'},
- {id:'n10',t:'Murat, kalem al.',a:'✏️'},{id:'n11',t:'Ela, iki elma al.',a:'🍎'},{id:'n12',t:"Arı, Nil'e konar.",a:'🐝'},
- {id:'n13',t:'Kemal, ekmek al.',a:'🍞'},{id:'n14',t:'Tırtıl, ota tırman.',a:'🐛'},
- {id:'m1',title:'NANE',a:'🌿',t:['Nine nane al.','Tonton nine nane al.','Naneni ete at.','Naneli eti tat.']},
- {id:'m2',title:'AT',a:'🌷',t:["Onan, Nil'e at.",'Lila lale at.',"Nil'e on tane lale at.","Nil'e lila lale at."]},
- {id:'m3',title:'ANLAT',a:'🏖️',t:['Oltan anlat.','Tatilini anlat.','Oltan, otel tatilini anlat.',"Otel tatilini Onat'a anlat."]},
- {id:'m4',title:'İKİ KİLO İKİ KOLİ',a:'🍫',t:['Okan kakao al.','Keke kakao at.','İki kilo kakao at.','İltekin iki koli al.','İki koli nane al.','Naneni lokantana al.']},
- {id:'m5',title:'İKİLİ KEK',a:'🧁',t:['Atakan kek al.','İki tane kek al.','Atakan ikili kek al.','İki tane, ikili kek al.']},
- {id:'m6',title:'KENAN',a:'🌱',t:['Kenan alana in.','Nane ekilen alana in.','Alana kekik ek.','Kenan tek tek kekik ek.']},
- {id:'m7',title:'UN',a:'🌾',t:['Unu ele.','Tuana unu ele.','Tuana unu elekle ele.','Tuana elenen unu elekten al.','Unu elinle tut.','Tuana unu elinle keke ekle.','Keke un ile kakao ekle.']},
- {id:'m8',title:'KUKLA',a:'🪆',t:['Altun kukla al.','Kuklana kot etek al.','Ona toka al.','Kokulu kokulu toka al.']},
- {id:'m9',title:'ANLAT',a:'🏫',t:['Utku anlat.',"Konunu oku, Olkun'a anlat.","Okulunu Tankut'a anlat.",'Konunu tane tane anlat.','Okulunu tane tane anlat.']},
  {id:'m10',title:'BALONLAR',a:'🎈',t:['Baba kırtasiyeye yürüyelim.','Balıklı bir öykü isteyelim.','Kalemlere bakalım.','Dört tane balon alalım.','Balonlar büyük olsun.','Bulutlara yakın uçsun.','Balkondan balonlara bakalım.','Arkasından el sallayalım.']},
  {id:'m11',title:"GAMZE'NİN GEZİSİ",a:'🤿',t:['Güzel bir gündü.','Martılar sıra sıra öttü.','Gamze geziye katıldı.','Gemi ile denize açıldı.',"Ege Denizi'ni gördü.",'Dalgıçlarla yüzdü.','Balıkları uzun uzun izledi.','İyi bir gün geçirdi.']},
  {id:'m12',title:'BİLGİLİ DOSTLAR',a:'🎸',t:['Giray gitar çalar.','Güzel müzikten anlar.','Gizem gazete okur.','Aklı bilgi ile doludur.','Gül, belgesel izler.','Bitkileri gözlemler.','Gönül, matematik bilir.','Kare, üçgen çizebilir.']},
