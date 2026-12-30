@@ -686,15 +686,17 @@ function qBuild(stage,q){
 
 function sentenceList(){
  const K=known();
- const all=BOOK.flatMap(b=>b.t.map(s=>({s,a:b.a,id:b.id})));
+ const all=BOOK.flatMap(b=>b.t.map((s,i)=>({s,a:(b.e&&b.e[i])||b.a,id:b.id})));
  const r=all.filter(x=>readable(x.s,K));
  return r.length>=5?r:all;}
 function qSentence(stage,q){
  const SL=sentenceList();if(!SL.length)return qReadWord(stage,q);
  const it=wpick(SL,x=>'c:'+x.s,q.recent);q.recent.add('c:'+it.s);
- const PICS=[...new Set(BOOK.map(b=>b.a))];
- const CONF={'🐟':'🐠','🐠':'🐟','🍎':'🍓','🍓':'🍎','🕶️':'🤿','🤿':'🕶️'};
- const opts=shuffle([it.a,...sample(PICS.filter(e=>e!==it.a&&e!==CONF[it.a]),2)]);
+ const PICS=[...new Set(BOOK.flatMap(b=>b.t.map((s,i)=>(b.e&&b.e[i])||b.a)))];
+ const banned=picBanned(it.s,it.a,it.id);
+ let pool=PICS.filter(e=>e!==it.a&&!banned.has(e));
+ if(pool.length<2)pool=PICS.filter(e=>e!==it.a);
+ const opts=shuffle([it.a,...sample(pool,2)]);
  const LIM=bookLimits({t:it.s}),T1=LIM[4];
  stage.innerHTML=`<div class="bk-timer"><span class="bk-clock">⏱ <b id="bkt">0</b> sn</span>
    <div class="bk-bar">${LIM.map((t,i)=>`<span style="width:${(t-(i?LIM[i-1]:0))/T1*100}%;background:${GEM_COLORS[i]}"></span>`).join('')}<i id="bkn"></i></div>
@@ -723,25 +725,81 @@ function qSentence(stage,q){
 const fontReady=(document.fonts&&document.fonts.load)?Promise.race([Promise.all([document.fonts.load('700 80px Andika'),document.fonts.load('400 80px Andika')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):Promise.resolve();
 
 /* ================= Kitap Gezegeni: okul kitabındaki metinler =================
-   a: doğru resim. Metinlerde t bir satır dizisidir. */
+   a: metnin resmi. t bir satır dizisidir; e dizisi her satırın kendi resmidir (Cümle Gezegeni). */
 const BOOK=[
- {id:'m10',title:'BALONLAR',a:'🎈',t:['Baba kırtasiyeye yürüyelim.','Balıklı bir öykü isteyelim.','Kalemlere bakalım.','Dört tane balon alalım.','Balonlar büyük olsun.','Bulutlara yakın uçsun.','Balkondan balonlara bakalım.','Arkasından el sallayalım.']},
- {id:'m11',title:"GAMZE'NİN GEZİSİ",a:'🤿',t:['Güzel bir gündü.','Martılar sıra sıra öttü.','Gamze geziye katıldı.','Gemi ile denize açıldı.',"Ege Denizi'ni gördü.",'Dalgıçlarla yüzdü.','Balıkları uzun uzun izledi.','İyi bir gün geçirdi.']},
- {id:'m12',title:'BİLGİLİ DOSTLAR',a:'🎸',t:['Giray gitar çalar.','Güzel müzikten anlar.','Gizem gazete okur.','Aklı bilgi ile doludur.','Gül, belgesel izler.','Bitkileri gözlemler.','Gönül, matematik bilir.','Kare, üçgen çizebilir.']},
- {id:'m13',title:'GÖL',a:'🐟',t:['Göle erken gidelim.','Oltamızı getirelim.','Belki balık tutarız.','Gölde oyun oynarız.','Yanımıza gözlük alalım.','Dergi de okuyalım.','Çok rüzgârlı olursa,','Dalgalara bakalım.']},
- {id:'m14',title:'CANAN İLE AİLESİ',a:'👨‍👩‍👧',t:['Canan koyun besleyecek.','İyi yoncaları seçecek.','Dedesi güzel incirleri alacak.','Babaanesi reçel kaynatacak.','Babası tek tek bademleri kıracak.','Annesi bademleri keke katacak.','Ailecek çok yorulacaklar.','Çay ile kek tadacaklar.']},
- {id:'m15',title:'KARINCA',a:'🐜',t:['Karınca akıllı bir canlıdır.','Günlerini iyi kullanır.','Yazın bol bol çabalar.','Yemekleri dikkatlice saklar.','Yaz bitince mutludur.','Güzelce dinlenir, uyur.','Biriken yemeklerini yer.','Camdan kar tanelerini izler.','Karıncayı örnek alın.','Çabalayın, mutlu kalın.']},
- {id:'m16',title:'CENK İLE ECE',a:'🛍️',t:['Cenk, yeni ceket aldı.','Ceketinin rengi sarıydı.','Desenli olanlardan seçti.','Ceketi ince çizgiliydi.','Ece, yeni cüzdan aldı.','Cüzdanının rengi beyazdı.','Desenli olanı aradı, buldu.','Cüzdanın üstü inci doluydu.']},
- {id:'m17',title:'SAYIŞMA',a:'🕶️',t:['Gözlüklerimizi takalım.','Güneşten korunalım.','Oyun alanında buluşalım.','Can, Şule, Elmas gelsin.','Zamanımız neşeli geçsin.','Sayışalım, takımları seçelim.','Bir, iki, üç, dört, beş diyelim.','Bir kişi koşmaya başlasın.','Arkadaşlarını yakalamaya çalışsın.']},
- {id:'m18',title:'KRAL ERİK',a:'🍎',t:['Kral Erik çok şanslıymış.','Ülkesi iyilik ile anılırmış.','Kimse birbirine küsmezmiş.','Barış içinde gezerlermiş.','Bir gün bir yarışma düzenlemiş.','Mandalinalar şiirler okumuş.','Üzümler komik şakalar bulmuş.','Kral Erik birinciyi seçmiş.','Tüm arkadaşlarım birincidir, demiş.']},
- {id:'m19',title:'KIŞ ŞARKISI',a:'⛄',t:['Ormana kış gelmiş.','Kuşlar dallardan gitmiş.','Zebralar şemsiyesini çıkarmış.','Kangurular kar ile oynamış.','Aslanlar, onlara seslenmiş.','Birlikte şarkı söyleyelim, demiş.','Kuşlar dallara çıkmış.','Ötmeye başlamış.','Kış şarkısı söylenmiş.','Orman kışın ne güzelmiş.']},
- {id:'m20',title:'DİŞ DOKTORU',a:'🦷',t:['Alya, çok şeker yemiş.','Çok çikolata tüketmiş.','Dişleri birer birer çürümüş.','Alya bu duruma üzülmüş.','Diş doktoruna gitmişler.','Dişlerini temizlemişler.',"Alya'nın dişleri iyileşmiş.",'Artık şekeri az yiyecekmiş.']},
- {id:'m21',title:'ÇİÇEKLER',a:'🌸',t:['Saksıdaki çiçekler soldu.','Küçük suluk dolduruldu.','Annem ile çiçekleri suladık.','Onlara yararlı ilaçlar attık.','Üç çiçek de düzeldi.','Saksılar renklendi.','Kendimizi çok çok kutladık.','Kartondan taç yaptık.']},
- {id:'m22',title:'REÇEL ZAMANI',a:'🍓',t:['Ninemin üç kilo çilek aldı.','Çilekleri yıkadı, ayıkladı.','Artık reçel zamanıydı.','Malzemeleri tek tek seçti.','Küçük kazana ekledi.','Reçel tıkır tıkır kaynadı.','Çınar ile Çetin reçeli tattı.','Reçel ne kadar tatlıydı.']},
- {id:'m23',title:'İYİLER TAKIMI',a:'🎱',t:['Arda çantasından misket çıkardı.','Çelik, Kenan, Arda misket oynadı.','Oyunun kuralları çoktu.','Çünkü o, takım oyunuydu.','Çelik, yere kale çizdi.','Kenan, misketleri yan yana dizdi.','Çelik, Kenan, Arda çok sayı kazandı.','Onlar iyiler takımıydı.']},
- {id:'m24',title:'KÜÇÜK BALIK BUBU',a:'🐠',t:['Küçük balık Bubu beneklidir.','Sarı, beyaz renklerdedir.','Denizi çok merak eder.','Büyük balıklarla yüzer.','Bubu bir ıstakoz bulur.','Kıskaçlarına dokunur.','Sonra balinaları tanır.','Balık Bubu mutlu kalır.']},
- {id:'m25',title:'BEREN İLE BUSE',a:'🍪',t:['Beren ile Buse iyi dosttur.','Lezzetli yemekler onlardan sorulur.','Beren, bademli kurabiye yer.','Bir bardak da süt içer.','Buse, börek yemeye bayılır.','Yanına bir de ayran alır.','Beren, leblebileri seçer.','Buse, bir bir leblebileri yer.']}
+ {id:'m10',title:'BALONLAR',a:'🎈',e:['🚶','📖','✏️','🎈','🎈','☁️','🎈','👋'],t:['Baba kırtasiyeye yürüyelim.','Balıklı bir öykü isteyelim.','Kalemlere bakalım.','Dört tane balon alalım.','Balonlar büyük olsun.','Bulutlara yakın uçsun.','Balkondan balonlara bakalım.','Arkasından el sallayalım.']},
+ {id:'m11',title:"GAMZE'NİN GEZİSİ",a:'🤿',e:['🌞','🐦','🎒','🚢','🌊','🤿','🐟','😊'],t:['Güzel bir gündü.','Martılar sıra sıra öttü.','Gamze geziye katıldı.','Gemi ile denize açıldı.',"Ege Denizi'ni gördü.",'Dalgıçlarla yüzdü.','Balıkları uzun uzun izledi.','İyi bir gün geçirdi.']},
+ {id:'m12',title:'BİLGİLİ DOSTLAR',a:'🎸',e:['🎸','🎵','📰','🧠','📺','🌱','🧮','📐'],t:['Giray gitar çalar.','Güzel müzikten anlar.','Gizem gazete okur.','Aklı bilgi ile doludur.','Gül, belgesel izler.','Bitkileri gözlemler.','Gönül, matematik bilir.','Kare, üçgen çizebilir.']},
+ {id:'m13',title:'GÖL',a:'🐟',e:['🏞️','🎣','🐟','⚽','🕶️','📖','🌬️','🌊'],t:['Göle erken gidelim.','Oltamızı getirelim.','Belki balık tutarız.','Gölde oyun oynarız.','Yanımıza gözlük alalım.','Dergi de okuyalım.','Çok rüzgârlı olursa,','Dalgalara bakalım.']},
+ {id:'m14',title:'CANAN İLE AİLESİ',a:'👨‍👩‍👧',e:['🐑','☘️','👴','👵','👨','🧁','👨‍👩‍👧','🍰'],t:['Canan koyun besleyecek.','İyi yoncaları seçecek.','Dedesi güzel incirleri alacak.','Babaanesi reçel kaynatacak.','Babası tek tek bademleri kıracak.','Annesi bademleri keke katacak.','Ailecek çok yorulacaklar.','Çay ile kek tadacaklar.']},
+ {id:'m15',title:'KARINCA',a:'🐜',e:['🐜','📅','🌞','🥫','😊','😴','🍽️','❄️','🐜','💪'],t:['Karınca akıllı bir canlıdır.','Günlerini iyi kullanır.','Yazın bol bol çabalar.','Yemekleri dikkatlice saklar.','Yaz bitince mutludur.','Güzelce dinlenir, uyur.','Biriken yemeklerini yer.','Camdan kar tanelerini izler.','Karıncayı örnek alın.','Çabalayın, mutlu kalın.']},
+ {id:'m16',title:'CENK İLE ECE',a:'🛍️',e:['🧥','💛','👕','👔','👛','🤍','🔍','🦪'],t:['Cenk, yeni ceket aldı.','Ceketinin rengi sarıydı.','Desenli olanlardan seçti.','Ceketi ince çizgiliydi.','Ece, yeni cüzdan aldı.','Cüzdanının rengi beyazdı.','Desenli olanı aradı, buldu.','Cüzdanın üstü inci doluydu.']},
+ {id:'m17',title:'SAYIŞMA',a:'🕶️',e:['👓','🕶️','🛝','🙋','🎉','👥','5️⃣','🏃','🏃'],t:['Gözlüklerimizi takalım.','Güneşten korunalım.','Oyun alanında buluşalım.','Can, Şule, Elmas gelsin.','Zamanımız neşeli geçsin.','Sayışalım, takımları seçelim.','Bir, iki, üç, dört, beş diyelim.','Bir kişi koşmaya başlasın.','Arkadaşlarını yakalamaya çalışsın.']},
+ {id:'m18',title:'KRAL ERİK',a:'🍎',e:['🍀','🌍','🤝','🕊️','🏆','🍊','🍇','🥇','👑'],t:['Kral Erik çok şanslıymış.','Ülkesi iyilik ile anılırmış.','Kimse birbirine küsmezmiş.','Barış içinde gezerlermiş.','Bir gün bir yarışma düzenlemiş.','Mandalinalar şiirler okumuş.','Üzümler komik şakalar bulmuş.','Kral Erik birinciyi seçmiş.','Tüm arkadaşlarım birincidir, demiş.']},
+ {id:'m19',title:'KIŞ ŞARKISI',a:'⛄',e:['🌲','🐦','🦓','🦘','🦁','🎵','🐦','🐦','⛄','❄️'],t:['Ormana kış gelmiş.','Kuşlar dallardan gitmiş.','Zebralar şemsiyesini çıkarmış.','Kangurular kar ile oynamış.','Aslanlar, onlara seslenmiş.','Birlikte şarkı söyleyelim, demiş.','Kuşlar dallara çıkmış.','Ötmeye başlamış.','Kış şarkısı söylenmiş.','Orman kışın ne güzelmiş.']},
+ {id:'m20',title:'DİŞ DOKTORU',a:'🦷',e:['🍬','🍫','🦷','😢','👩‍⚕️','🪥','😁','🍬'],t:['Alya, çok şeker yemiş.','Çok çikolata tüketmiş.','Dişleri birer birer çürümüş.','Alya bu duruma üzülmüş.','Diş doktoruna gitmişler.','Dişlerini temizlemişler.',"Alya'nın dişleri iyileşmiş.",'Artık şekeri az yiyecekmiş.']},
+ {id:'m21',title:'ÇİÇEKLER',a:'🌸',e:['🥀','💧','🌸','💊','🌺','🪴','🎉','👑'],t:['Saksıdaki çiçekler soldu.','Küçük suluk dolduruldu.','Annem ile çiçekleri suladık.','Onlara yararlı ilaçlar attık.','Üç çiçek de düzeldi.','Saksılar renklendi.','Kendimizi çok çok kutladık.','Kartondan taç yaptık.']},
+ {id:'m22',title:'REÇEL ZAMANI',a:'🍓',e:['🍓','🧼','⏰','🛒','🍲','♨️','😋','🍯'],t:['Ninemin üç kilo çilek aldı.','Çilekleri yıkadı, ayıkladı.','Artık reçel zamanıydı.','Malzemeleri tek tek seçti.','Küçük kazana ekledi.','Reçel tıkır tıkır kaynadı.','Çınar ile Çetin reçeli tattı.','Reçel ne kadar tatlıydı.']},
+ {id:'m23',title:'İYİLER TAKIMI',a:'🎱',e:['🎒','🎱','📋','👥','🏰','🎱','💯','🦸'],t:['Arda çantasından misket çıkardı.','Çelik, Kenan, Arda misket oynadı.','Oyunun kuralları çoktu.','Çünkü o, takım oyunuydu.','Çelik, yere kale çizdi.','Kenan, misketleri yan yana dizdi.','Çelik, Kenan, Arda çok sayı kazandı.','Onlar iyiler takımıydı.']},
+ {id:'m24',title:'KÜÇÜK BALIK BUBU',a:'🐠',e:['🐠','🐠','🌊','🐟','🦞','🦞','🐳','😊'],t:['Küçük balık Bubu beneklidir.','Sarı, beyaz renklerdedir.','Denizi çok merak eder.','Büyük balıklarla yüzer.','Bubu bir ıstakoz bulur.','Kıskaçlarına dokunur.','Sonra balinaları tanır.','Balık Bubu mutlu kalır.']},
+ {id:'m25',title:'BEREN İLE BUSE',a:'🍪',e:['👭','🍽️','🍪','🥛','🥧','🥤','🥜','🥜'],t:['Beren ile Buse iyi dosttur.','Lezzetli yemekler onlardan sorulur.','Beren, bademli kurabiye yer.','Bir bardak da süt içer.','Buse, börek yemeye bayılır.','Yanına bir de ayran alır.','Beren, leblebileri seçer.','Buse, bir bir leblebileri yer.']}
 ];
+/* Cümle Gezegeni: her satırın kendi resmi BOOK e dizisindedir.
+   Aynı aileden, aynı metinden ya da cümlede geçen ipucu resimlerden yanlış seçenek olmaz. */
+const PIC_GROUPS=[
+ ['🐟','🐠','🐳','🦞','🌊','🚢','🤿','🎣'],
+ ['🌸','🌺','🥀','🪴','🌱','☘️','🌲','🍀'],
+ ['🍬','🍫','🍪','🧁','🍰','🍓','🍯','🥛','🥤','🥧','🥜','🍊','🍇','🍽️','🍲','🥫','🛒','😋'],
+ ['🧥','👕','👔','👛','🕶️','👓','🎒'],
+ ['👨‍👩‍👧','👴','👵','👨','👩','👭','👥','🦸','👩‍⚕️','🙋'],
+ ['😊','😄','😋','😁','😴','😢'],
+ ['🌞','☁️','💨','🌬️','❄️','⛄'],
+ ['🔢','5️⃣','💯','🧮','📐','✏️'],
+ ['🎸','🎵','🎶'],
+ ['🦷','🪥','💊','👩‍⚕️','😁'],
+ ['💛','🤍','🟡'],
+ ['⚽','🛝','🎱'],
+ ['📖','📰','📋']
+];
+const PIC_FAMILY={};
+for(const g of PIC_GROUPS)for(const e of g){if(!PIC_FAMILY[e])PIC_FAMILY[e]=new Set();for(const x of g)PIC_FAMILY[e].add(x);}
+const PIC_CLUES=[
+ ['balık',['🐟','🐠','🐳','🦞','🎣']],['göl',['🏞️','🌊','🐟','🐠','🐳','🦞','🚢','🤿','🎣']],
+ ['deniz',['🌊','🐟','🐠','🐳','🦞','🚢','🤿','🎣']],['gemi',['🚢']],['dalgıç',['🤿']],['olta',['🎣']],
+ ['kırtasiye',['✏️','📖']],['öykü',['📖']],['kalem',['✏️']],['dergi',['📖','📰']],
+ ['gözlük',['👓','🕶️']],['güneş',['🌞']],['güzel',['😊','😄','😁']],['neşeli',['😊','😄','🎉']],
+ ['kutla',['🎉','😊','😄']],['zaman',['⏰','📅']],['gün',['🌞','☁️','💨','🌬️','❄️','⛄','📅']],
+ [' yaz',['🌞']],['kış',['❄️','⛄']],[' kar ',['❄️','⛄']],['orman',['🌲']],['bulut',['☁️']],
+ ['rüzg',['💨','🌬️']],['dalga',['🌊']],['uçsun',['🐦']],['öt',['🎵','🎶']],['seslen',['🎵']],
+ ['şarkı',['🎵','🎶','🎸']],['müzik',['🎵','🎸']],['gitar',['🎸']],['martı',['🐦']],['kuş',['🐦']],
+ ['zebra',['🦓']],['kanguru',['🦘']],['aslan',['🦁']],['ıstakoz',['🦞']],['kıskaç',['🦞']],['balina',['🐳']],
+ ['koyun',['🐑']],['yonca',['☘️']],['badem',['🥜']],['incir',['🍇','🍓','🍊']],['çilek',['🍓']],['yıka',['🧼','💧']],
+ ['reçel',['🍯','🍓','🥫','🍲','🍽️','🍪','🧁','🍰','🍬','🍫','🥛','🥤','🥧','🥜','🍊','🍇','🛒']],
+ ['kek',['🧁','🍰']],['şeker',['🍬','🍭']],['çikolata',['🍫']],['kurabiye',['🍪']],['süt',['🥛']],
+ ['börek',['🥧']],['ayran',['🥤','🥛']],['leblebi',['🥜']],['yemek',['🍽️','🍲','🥫','🍰','🧁','🍪','🥧','🥜','🍓','🍬','🍫','🍯','🍊','🍇','🍲','🥛','🥤']],
+ ['çiçek',['🌸','🌺','🥀','🪴','🌱','☘️','🌲']],['sul',['💧','🌸','🌺','🥀','🪴','🌱','🥛','🥤']],['ilaç',['💊']],['taç',['👑']],
+ ['dede',['👴']],['baba',['👨','👴']],['anne',['👩']],['aile',['👨‍👩‍👧','👴','👵','👨','👩']],
+ ['kral',['👑']],['birinci',['🥇']],['barış',['🕊️','🤝']],['yarışma',['🏆']],['kazan',['🏆','🥇','🏅']],
+ ['mandalina',['🍊']],['üzüm',['🍇']],['şans',['🍀']],['şaka',['😄','😊']],['dost',['👭','🤝']],
+ ['akıl',['🧠']],['bilgi',['🧠','📖','📰','🧮']],['matematik',['🧮','🔢','🧠']],['kare',['📐']],['üçgen',['📐']],['çiz',['✏️']],
+ ['balon',['🎈']],['el salla',['👋']],['yürü',['🚶']],['gidelim',['🚶']],['gezi',['🚶','🎒']],
+ ['oyun',['⚽','🛝','🎱']],['takım',['👥']],['kişi',['👥','🙋','👨']],['arkadaş',['👥','👭','🙋','🦸']],
+ ['çanta',['🎒']],['misket',['🎱','⚽','🛝']],[' kale ',['🏰','⚽','🎱']],
+ ['üzül',['😢']],['mutlu',['😊','😄','😁']],['uyur',['😴']],['dinlen',['😴']],
+ ['diş',['🦷','🪥']],['doktor',['👩‍⚕️']],['yer',['😋']],['çabala',['🏃','💪']],[' inci ',['🤍','👑']],
+ ['sarı',['💛']],['beyaz',['🤍']],['benek',['🐠']]
+];
+function picBanned(sentence,pic,id){
+ const low=sentence.toLocaleLowerCase('tr');const pad=' '+low+' ';
+ const set=new Set(PIC_FAMILY[pic]||[]);
+ const st=BOOK.find(b=>b.id===id);
+ if(st)st.t.forEach((_,i)=>set.add((st.e&&st.e[i])||st.a));
+ for(const [k,arr] of PIC_CLUES){
+  const hit=(k.startsWith(' ')||k.endsWith(' '))?pad.includes(k):low.includes(k);
+  if(hit)for(const e of arr)set.add(e);
+ }
+ return set;
+}
 const bookText=b=>Array.isArray(b.t)?b.t.join(' '):b.t;
 const bookWords=b=>bookText(b).split(/\s+/).filter(Boolean).length;
 function bookPool(){const K=known();const r=BOOK.filter(b=>readable(bookText(b)+(b.title||''),K));return r.length>=5?r:BOOK;}
