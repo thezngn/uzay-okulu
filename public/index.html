@@ -614,6 +614,18 @@ function repeatMult(id){return (today().acts[id]||0)>=3?.5:1;}
 /* ================= Ekran yardımcıları ================= */
 let timers=[],rafId=0;
 function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t);return t;}
+/* Jingle Bells (J. Pierpont, 1857): nota:vuruş */
+const JINGLE=(()=>{const a='E:1 E:1 E:2 E:1 E:1 E:2 E:1 G:1 C:1.5 D:.5 E:4 F:1 F:1 F:1.5 F:.5 F:1 E:1 E:1 E:.5 E:.5 ';
+ return (a+'E:1 D:1 D:1 E:1 D:2 G:2 '+a+'G:1 G:1 F:1 D:1 C:4').split(' ').map(n=>n.split(':'));})();
+let jingleOut=null;
+function stopJingle(){if(jingleOut){jingleOut.disconnect();jingleOut=null;}}
+function playJingle(){stopJingle();const a=ac();if(!a)return;jingleOut=a.createGain();jingleOut.connect(a.destination);
+ const F={C:523.25,D:587.33,E:659.25,F:698.46,G:783.99},beat=.25;let t=a.currentTime+.05;
+ const note=(f,len,type,vol)=>{const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(g).connect(jingleOut);o.start(t);o.stop(t+len);};
+ for(const[n,d]of JINGLE){const len=d*beat;note(F[n],len,'triangle',.18);note(F[n]*2,len*.6,'sine',.05);note(4186,.06,'square',.012);t+=len;}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopJingle();});
 function stopAll(){timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(rafId);cancelAnimationFrame(walkRaf);stopVoice();const ov=$('#overlay');ov.className='';ov.innerHTML='';}
 function mascotHTML(){return `<div class="mascot-wrap"><div id="mascot">${avatarHTML(96,{crop:'full'})}</div><div class="buddy">🦄</div><div class="bubble" id="bubble"></div></div>`;}
 function bubble(t,ms=1600){const b=$('#bubble');if(!b)return;b.textContent=t;b.classList.add('show');clearTimeout(bubble.t);bubble.t=setTimeout(()=>b.classList.remove('show'),ms);}
@@ -1461,7 +1473,7 @@ function startWalker(){
 
 /* ================= Ana harita ================= */
 let greeted=false;
-function home(){
+function home(){stopJingle();
  stopAll();const d=today();const capped=capLeft()<=0;const st=streakNow();const name=S.settings.name;
  app.innerHTML=`<div class="hhead"><div class="hello"><button class="hav" id="hav">${avatarHTML(70,{crop:'head'})}</button><span>Merhaba <b>${esc(name)}</b>!</span></div>
    <div class="hright">${st?`<div class="pill">🔥 ${st}</div>`:''}<div class="pill stars">⭐ ${S.stars}</div><div class="pill gems">💎 ${S.gems||0}</div>${coinPill(true)}<button class="gear" id="gear" aria-label="Ebeveyn">⚙️</button></div></div>
@@ -1483,7 +1495,7 @@ function home(){
  $$('.planet').forEach(b=>b.onclick=()=>{sfx.tap();startLevel(b.dataset.id);});
  $('#coinbtn').onclick=bank;$('#gear').onclick=()=>pinGate(parentPanel);
  $('#bBalloon').onclick=balloonGame;$('#bBox').onclick=mysteryBox;$('#bMsg').onclick=messageScreen;$('#bAlbum').onclick=album;
- $('#bXmas').onclick=()=>{sfx.tap();xmasScreen();};$('#bAv').onclick=avatarEditor;$('#hav').onclick=avatarEditor;
+ $('#bXmas').onclick=()=>{xmasScreen();playJingle();};$('#bAv').onclick=avatarEditor;$('#hav').onclick=avatarEditor;
  if(!greeted){greeted=true;later(()=>speak([PH('greet')]),300);}
  const pend=S.messages.filter(m=>m.status==='rewarded'&&!m.notified);
  if(pend.length){pend.forEach(m=>m.notified=true);save();const sum=pend.reduce((a,m)=>a+(m.bonus||0),0);
