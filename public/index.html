@@ -357,6 +357,18 @@ body.talking .av.jump .m-open,body.talking .av.dance-r .m-open{animation:talkB .
 .avopt.gemitem{background:#dff6ff}
 .gemtag{position:absolute;top:6px;right:8px;font-size:18px}
 .avopt .avname{position:absolute;top:6px;left:6px;max-width:calc(100% - 40px);background:rgba(18,13,51,.78);color:#fff;font-size:11px;font-weight:700;line-height:1.25;padding:2px 7px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.xmcard{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;margin-top:16px;padding:18px;border:3px solid #ffd166;border-radius:28px;background:linear-gradient(135deg,#b3122f,#14663a);color:#fff;font:inherit;font-size:20px;cursor:pointer}
+.xmcard span{font-size:38px}
+.y27{position:relative;display:flex;gap:6px;padding:6px 26px;overflow:hidden}
+.y27 i{font-style:normal;font-weight:900;font-size:62px;line-height:1.1;color:#fff6c2;text-shadow:0 -5px 0 #fff,0 0 12px #ffd166,0 0 28px #ffb300;animation:y27 1.4s ease-in-out infinite}
+.y27 i:nth-child(even){color:#d6f4ff;text-shadow:0 -5px 0 #fff,0 0 12px #8ee3ff,0 0 28px #3fa9f5}
+.y27 em{position:absolute;top:0;font-style:normal;font-size:13px;animation:y27snow 3s linear infinite}
+@keyframes y27{50%{transform:translateY(-6px) scale(1.08);filter:brightness(1.25)}}
+@keyframes y27snow{from{transform:translateY(-14px)}to{transform:translateY(84px)}}
+@media(prefers-reduced-motion:reduce){.y27 i,.y27 em{animation:none}}
+.xsnow{animation:xfall 7s linear infinite}@keyframes xfall{from{transform:translateY(-40px)}to{transform:translateY(60px)}}
+.xblink{animation:xbl 1.2s ease-in-out infinite}@keyframes xbl{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.xsnow,.xblink{animation:none}}
 .mklist{display:flex;flex-direction:column;gap:20px}
 .mkhead{font-size:21px;margin:0 0 10px;display:flex;align-items:center;gap:8px;color:#fff}
 .mkhead span{font-size:23px}
@@ -442,14 +454,14 @@ const KEY='uzay-okulu-v1';
 function defaults(){return{
  settings:{name:'Hanzade',pin:null,letters:['a','n','e','t','i','l','o','k','u','r','ı','m'],weeklyCap:2500,dailyCap:450,perCorrect:10,levelBonus:30,gameBonus:50,msgBonus:50,streakBonus:100,mysteryMax:60,currency:'TL',syllableColors:true,avatarAllFree:false,ttsFallback:true},
  goal:{name:'',emoji:'🎁',amount:0},
- avatar:{hair:'topuz',hairColor:'kestane',skin:'bugday',eyes:'yesil',outfit:'ceket',neck:'donut',head:'yok',glasses:'yok',sun:'yok',bag:'yok',shoes:'pembe',ear:'yok',wrist:'yok',pet:'yok',fx:'yok',lip:'yok',blush:'yok',eyeshadow:'yok',liner:'yok',glow:'yok',sticker:'yok'},
- stars:10,gems:0,owned:[],
+ avatar:{bottom:'yok',coat:'yok',hair:'topuz',hairColor:'kestane',skin:'bugday',eyes:'yesil',outfit:'ceket',neck:'donut',head:'yok',glasses:'yok',sun:'yok',bag:'yok',shoes:'pembe',ear:'yok',wrist:'yok',pet:'yok',fx:'yok',lip:'yok',blush:'yok',eyeshadow:'yok',liner:'yok',glow:'yok',sticker:'yok'},
+ stars:10,gems:0,owned:[],xmas:{tree:'klasik',orn:'klasik',santa:'yok',sled:'yok',on:[]},
  balance:0,ledger:[],days:{},stats:{},messages:[],stickers:[],streak:{last:null,count:0}};}
 function hydrate(s){const d=defaults();const av={...d.avatar,...(s.avatar||{})};
  // Eski kayıtta güneş gözlükleri "Gözlük" sekmesindeydi; yeni "Güneş gözlüğü" sekmesine taşı.
  if(['gunes','kalpGozluk'].includes(av.glasses)){av.sun=av.glasses;av.glasses='yok';}
- return{...d,...s,settings:{...d.settings,...(s.settings||{})},goal:{...d.goal,...(s.goal||{})},streak:{...d.streak,...(s.streak||{})},avatar:av};}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')return hydrate(s);}catch(e){}return defaults();}
+ return xmasGift({...d,...s,settings:{...d.settings,...(s.settings||{})},goal:{...d.goal,...(s.goal||{})},streak:{...d.streak,...(s.streak||{})},xmas:{...d.xmas,...(s.xmas||{})},avatar:av});}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')return hydrate(s);}catch(e){}return hydrate({});}
 let S=load();
 function save(){S.updatedAt=Date.now();writeLocal();cloudSchedule();}
 function writeLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
@@ -723,7 +735,7 @@ function qSentence(stage,q){
  if(q.index===0)later(()=>q.speak([]),250);
  const t0=performance.now();let warned=false;
  const sec=()=>(performance.now()-t0)/1000;
- const gemsAt=s=>{const i=LIM.findIndex(t=>s<=t);let g=i<0?0:5-i;if(!q.firstTry)g=Math.max(0,g-1);if(q.hint)g=Math.min(g,2);return g;};
+ const gemsAt=s=>{const i=LIM.findIndex(t=>s<=t);let g=i<0?0:5-i;if(!q.firstTry)g=Math.min(g,1);if(q.hint)g=Math.min(g,2);return g;};
  let lastG=5;
  const tick=()=>{if(q.finished||!document.body.contains(stage))return;const s=sec();
   $('#bkt',stage).textContent=Math.floor(s);const g=gemsAt(s);const el=$('#bkg',stage);el.textContent=g?g:'⏰';
@@ -735,7 +747,9 @@ function qSentence(stage,q){
  const CS=[{k:'c:'+it.s,t:it.s}];
  $('#hint',stage).onclick=e=>{q.hint=true;e.currentTarget.classList.add('usedh');speak(CS,.7);};
  $$('.tile',stage).forEach(b=>b.onclick=()=>{if(q.finished)return;
-  if(b.dataset.v===it.a){const s=sec();q.gems=gemsAt(s);b.classList.add('correct');q.right('c:'+it.s,CS);}
+  if(b.dataset.v===it.a){const s=sec();q.gems=gemsAt(s);
+   if(q.firstTry&&!q.hint){const d=today();d.rw=(d.rw||0)+bookWords({t:it.s});d.rs=(d.rs||0)+s;}
+   b.classList.add('correct');q.right('c:'+it.s,CS);}
   else{b.classList.add('wrongc');q.wrong(b);}});
 }
 
@@ -851,7 +865,7 @@ function qBook(stage,q){
  if(q.index===0)later(()=>q.speak([]),250);
  const t0=performance.now();let warned=false;
  const sec=()=>(performance.now()-t0)/1000;
- const gemsAt=s=>{const i=LIM.findIndex(t=>s<=t);let g=i<0?0:5-i;if(!q.firstTry)g=Math.max(0,g-1);if(q.hint)g=Math.min(g,2);return g;};
+ const gemsAt=s=>{const i=LIM.findIndex(t=>s<=t);let g=i<0?0:5-i;if(!q.firstTry)g=Math.min(g,1);if(q.hint)g=Math.min(g,2);return g;};
  let lastG=5;
  const tick=()=>{if(q.finished||!document.body.contains(stage))return;const s=sec();
   $('#bkt',stage).textContent=Math.floor(s);const g=gemsAt(s);const el=$('#bkg',stage);el.textContent=g?g:'⏰';
@@ -1054,10 +1068,12 @@ const AVC={
  hairColor:[['kestane','#7a5232','#b88a5a',0],['koyu','#3b2619','#6e4c35',0],['siyah','#1f1a17','#4d433c',0],['sari','#c9923a','#f0cd7c',10],['kizil','#a9461f','#e0814d',10],['pembe','#ff6fae','#ffc2de',25],['mor','#7d5cf0','#c4b4ff',25]],
  skin:[['bugday','#f0c4a0','#d99f78',0],['acik','#f9dcc6','#eabb9a',0],['esmer','#c98d63','#a86d47',0],['koyu','#8d5a3b','#6c4029',0]],
  eyes:[['yesil','#8ea58b',0],['ela','#a0803f',0],['kahve','#6b4226',0],['mavi','#5b9bd5',0],['mor','#9b6cff',20]],
- outfit:[['ceket','Beyaz ceket',0],['kedi','Kedi kazak',0],['yildiz','Yıldızlı kazak',15],['astronot','Astronot',30],['unicorn','Unicorn kapüşon',30],['prenses','Prenses elbise',40],
+ bottom:[['yok','Takımın altı',0],['lacivert','Lacivert pantolon',0],['kot','Kot pantolon',20,'gem'],['pembeEtek','Pembe etek',20,'gem'],['tulEtek','Tül etek',30,'gem'],['sort','Şort',15,'gem'],['tayt','Tayt',20,'gem'],['yildizEtek','Yıldızlı etek',25,'gem']],
+ coat:[['yok','Mont yok',0],['yilbasiMont','Kırmızı yılbaşı montu',40,'gem'],['kurkluMont','Kürklü kış montu',40,'gem'],['sismeMont','Şişme mont',35,'gem'],['parka','Kapüşonlu parka',45,'gem'],['trenckot','Trençkot',35,'gem']],
+ outfit:[['ceket','Beyaz ceket',0],['kalpKazak','Kalp kazak',20,'gem'],['cizgiliKazak','Çizgili kazak',20,'gem'],['bulutKazak','Bulut kazak',25,'gem'],['geyikKazak','Ren geyikli kazak',35,'gem'],['kapuson','Kapüşonlu üst',25,'gem'],['noelElbise','Yılbaşı elbisesi',45,'gem'],['karElbise','Kar tanesi elbisesi',45,'gem'],['melekElbise','Melek elbisesi',50,'gem'],['geceElbise','Yıldızlı gece elbisesi',45,'gem'],['gokElbise','Gökkuşağı elbisesi',50,'gem'],['kedi','Kedi kazak',0],['yildiz','Yıldızlı kazak',15],['astronot','Astronot',30],['unicorn','Unicorn kapüşon',30],['prenses','Prenses elbise',40],
   ['esofman','Eşofman',30,'gem'],['pijama','Pijama',30,'gem'],['cicekElbise','Çiçekli elbise',35,'gem'],['yagmurluk','Yağmurluk',35,'gem'],['denizci','Denizci',40,'gem'],['mont','Kış montu',45,'gem'],['balerin','Balerin',50,'gem'],['kahraman','Süper kahraman',60,'gem']],
  neck:[['donut','Donut kolye',0],['kalp','Kalp kolye',10],['yok','Kolye yok',0],['inciKolye','İnci kolye',30,'gem'],['gokkusagiKolye','Gökkuşağı kolye',35,'gem'],['elmasKolye','Elmas kolye',40,'gem']],
- head:[['yok','Yok',0],['yildizToka','Yıldız toka',10],['kediKulak','Kedi kulak',15],['unicornTac','Unicorn taç',20],['tac','Prenses tacı',40],
+ head:[['yok','Yok',0],['noelSapka','Noel şapkası',20,'gem'],['yildizToka','Yıldız toka',10],['kediKulak','Kedi kulak',15],['unicornTac','Unicorn taç',20],['tac','Prenses tacı',40],
   ['kalpToka','Kalp toka',15,'gem'],['kurdele','Kurdele',20,'gem'],['kelebekToka','Kelebek toka',25,'gem'],['sapka','Hasır şapka',25,'gem'],['cicekTac','Çiçek taç',30,'gem'],['elmasTac','Elmas taç',60,'gem']],
  ear:[['yok','Küpe yok',0],['inci','İnci küpe',20,'gem'],['yildizKupe','Yıldız küpe',25,'gem'],['kalpKupe','Kalp küpe',25,'gem']],
  wrist:[['yok','Bileklik yok',0],['boncuk','Boncuk bileklik',15,'gem'],['saat','Pembe saat',30,'gem']],
@@ -1074,7 +1090,7 @@ const AVC={
  glow:[['yok','Yok',0],['altin','Altın ışıltı',20,'gem'],['pembe','Pembe ışıltı',20,'gem'],['sedef','Sedef ışıltı',25,'gem']],
  sticker:[['yok','Yok',0],['yildiz','Yıldız',15,'gem'],['kalp','Kalp',15,'gem'],['cicek','Çiçek',20,'gem'],['gokkusagi','Gökkuşağı',25,'gem']],
  bag:[['yok','Çanta yok',0],['pembeCanta','Pembe çanta',20,'gem'],['yildizCanta','Yıldız çanta',30,'gem'],['unicornCanta','Unicorn çanta',45,'gem']],
- shoes:[['pembe','Pembe ayakkabı',0],['parlak','Simli ayakkabı',20,'gem'],['bot','Mor bot',30,'gem']]
+ shoes:[['pembe','Pembe ayakkabı',0],['parlak','Simli ayakkabı',20,'gem'],['bot','Mor bot',30,'gem'],['spor','Beyaz spor',20,'gem'],['terlik','Pembe terlik',15,'gem'],['kirmiziTopuklu','Kırmızı topuklu',30,'gem'],['pembeTopuklu','Pembe topuklu',25,'gem'],['kirmiziBot','Kırmızı bot',30,'gem'],['karBot','Kürklü kar botu',35,'gem'],['yagmurCizme','Sarı çizme',30,'gem'],['bale','Bale ayakkabısı',25,'gem'],['sandalet','Sandalet',20,'gem'],['paten','Paten',40,'gem']]
 };
 const AV_CATS=[['hair','💇‍♀️','Saç'],['hairColor','🎨','Saç rengi'],['eyes','👀','Gözler'],['skin','🖐️','Ten'],['makeup','💄','Makyaj'],['outfit','👕','Kıyafet'],['neck','📿','Kolye'],['head','👑','Taç'],['glasses','👓','Gözlük'],['sun','🕶️','Güneş gözlüğü'],['bag','👜','Çanta'],['shoes','👟','Ayakkabı'],['ear','💫','Küpe'],['wrist','⌚','Bileklik'],['pet','🐾','Hayvan'],['fx','✨','Efekt']];
 // Makyaj sekmesi alt bölümleri: her biri kendi başına seçilir, "Yok" o makyajı kaldırır.
@@ -1088,7 +1104,7 @@ const MAKEUP_COLORS={
  glow:{altin:'#ffe08a',pembe:'#ffd0e3',sedef:'#e4f6ff'},
  sticker:{}
 };
-const OUTFIT_COLOR={ceket:'#f5f7fa',kedi:'#ffd36b',yildiz:'#2f417f',astronot:'#e6ebf2',unicorn:'#c8b4ff',prenses:'#ff9cc8',
+const OUTFIT_COLOR={kalpKazak:'#ffd1e6',cizgiliKazak:'#4fd8a8',bulutKazak:'#9fd4ff',geyikKazak:'#1f7a4d',kapuson:'#ff9f5a',noelElbise:'#d62839',karElbise:'#8fd3ff',melekElbise:'#fff8ec',geceElbise:'#2b2a6b',gokElbise:'#c49bff',ceket:'#f5f7fa',kedi:'#ffd36b',yildiz:'#2f417f',astronot:'#e6ebf2',unicorn:'#c8b4ff',prenses:'#ff9cc8',
  esofman:'#ff6b8b',pijama:'#b8e1ff',cicekElbise:'#ffe08a',yagmurluk:'#ffd23f',denizci:'#ffffff',mont:'#ff8fb8',balerin:'#ffc2dd',kahraman:'#6b4bf0'};
 const PET_EMOJI={kedi:'🐈',kopek:'🐕',tavsan:'🐇',hamster:'🐹',kaplumbaga:'🐢',penguen:'🐧',panda:'🐼',tilki:'🦊',papagan:'🦜',ahtapot:'🐙',unicorn:'🦄',ejderha:'🐉'};
 const FX_ICON={yildizTozu:'✨',kalpler:'💖',muzik:'🎵',kar:'❄️',balonlar:'🎈',kelebek:'🦋',aura:'🌟',gokkusagi:'🌈'};
@@ -1157,6 +1173,39 @@ function faceSVG(s,ec,browC,av){
   ${blush}${glow}${sticker}
   ${smile}${open}${happy}`;
 }
+/* ---- Yeni kıyafetler, montlar, altlar, ayakkabılar ---- */
+const DRESSES=['prenses','cicekElbise','balerin','noelElbise','karElbise','melekElbise','geceElbise','gokElbise'];
+const DRESS_DECO={noelElbise:['#fff',''],karElbise:['#fff','❄️'],melekElbise:['#ffd166','🪽'],geceElbise:['#ffe566','⭐'],gokElbise:['#6ec8ff','🌈']};
+const TOP_DECO={kalpKazak:'💗',cizgiliKazak:'',bulutKazak:'☁️',geyikKazak:'🦌',kapuson:'',noelElbise:'',karElbise:'❄️',melekElbise:'😇',geceElbise:'🌟',gokElbise:'🌈'};
+const COATS={yilbasiMont:'#c8102e',kurkluMont:'#8b5a3c',sismeMont:'#4f8fd8',parka:'#4f6b45',trenckot:'#c9a46a'};
+const BOTTOMS={lacivert:['#2f417f'],kot:['#5b84c4'],pembeEtek:['#ff8fc4',1],tulEtek:['#c8a8ff',1],sort:['#4a63b8',2],tayt:['#3a2a55'],yildizEtek:['#2b2a6b',1]};
+function topExtra(o){if(!(o in TOP_DECO))return '';let p='';
+ if(o==='cizgiliKazak')for(const y of[190,206,222])p+=`<rect x="56" y="${y}" width="88" height="7" fill="#fff" opacity=".8"/>`;
+ if(o==='kapuson')p+=`<path d="M70 172 Q100 204 130 172" stroke="#fff" stroke-width="6" fill="none"/><path d="M90 188 v22 M110 188 v22" stroke="#fff" stroke-width="2.5"/>`;
+ if(o==='noelElbise')p+=`<path d="M82 168 Q100 186 118 168" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round"/><circle cx="100" cy="196" r="5" fill="#fff"/><circle cx="100" cy="212" r="5" fill="#fff"/><rect x="55" y="226" width="90" height="9" fill="#222"/><rect x="92" y="224" width="16" height="13" fill="none" stroke="#ffd166" stroke-width="3"/>`;
+ if(TOP_DECO[o])p+=`<text x="100" y="218" font-size="30" text-anchor="middle">${TOP_DECO[o]}</text>`;
+ return p;}
+function coatSVG(k,full){const c=COATS[k];if(!c)return '';const y=full&&(k==='trenckot'||k==='parka')?282:240,d=shade(c,-35),fur=k==='kurkluMont'||k==='yilbasiMont'||k==='parka';
+ let p='';for(const t of['','translate(200 0) scale(-1 1)'])p+=`<path transform="${t}" d="M34 240 C34 196 56 172 86 166 L94 ${y} L40 ${y}Z" fill="${c}" stroke="${d}" stroke-width="2"/>`;
+ if(k==='sismeMont')p+=`<path d="M45 198 h42 M38 219 h52 M113 198 h42 M110 219 h52" stroke="${d}" stroke-width="3"/>`;
+ if(k==='trenckot')p+=`<rect x="44" y="222" width="112" height="9" rx="4" fill="${d}"/>`;
+ p+=`<path d="M70 176 Q82 164 92 168 M130 176 Q118 164 108 168" stroke="${fur?'#fff6ea':d}" stroke-width="${fur?13:8}" fill="none" stroke-linecap="round"/>`;
+ return p;}
+function newShoe(k,x){
+ const foot=c=>`<path d="M${x-14} 328 Q${x-14} 312 ${x+1} 312 Q${x+17} 313 ${x+18} 328Z" fill="${c}"/>`,sole=c=>`<rect x="${x-15}" y="325" width="34" height="6" rx="3" fill="${c}"/>`;
+ const boot=(c,t)=>`<rect x="${x-12}" y="290" width="25" height="36" rx="8" fill="${c}"/>${foot(c)}${sole(shade(c,-45))}<rect x="${x-13}" y="288" width="27" height="${t[1]}" rx="4" fill="${t[0]}"/>`;
+ const heel=c=>`<path d="M${x-12} 322 Q${x} 312 ${x+18} 328 L${x-4} 326 L${x-8} 333 L${x-12} 333Z" fill="${c}"/>`;
+ return{spor:()=>foot('#fff')+sole('#c3ced9')+`<path d="M${x-6} 317 l12 6" stroke="#4f8fd8" stroke-width="3"/>`,
+  terlik:()=>foot('#ff9cc8')+`<circle cx="${x+4}" cy="316" r="6" fill="#fff"/>`,
+  kirmiziTopuklu:()=>heel('#d7263d'),pembeTopuklu:()=>heel('#ef5a9b'),
+  kirmiziBot:()=>boot('#d7263d',['#8e1426',5]),karBot:()=>boot('#b3122f',['#fff',11]),yagmurCizme:()=>boot('#ffd23f',['#e0a12e',5]),
+  bale:()=>foot('#ffc2dd')+`<path d="M${x-9} 300 l18 14 M${x+9} 300 l-18 14" stroke="#ef5a9b" stroke-width="2.5"/>`,
+  sandalet:()=>sole('#a9713d')+`<path d="M${x-10} 325 Q${x+2} 308 ${x+14} 325 M${x-8} 312 h16" stroke="#ff7eb6" stroke-width="4" fill="none"/>`,
+  paten:()=>boot('#8ee3ff',['#fff',5])+[x-8,x+1,x+11].map(a=>`<circle cx="${a}" cy="334" r="4.5" fill="#333"/>`).join('')}[k]?.();}
+/* Yılbaşı hediyesi: avatar bir kez yılbaşı kostümüyle giydirilir; sonra dolaptan değiştirilebilir. */
+function xmasGift(st){if(st.xmasGift)return st;st.xmasGift=true;
+ Object.assign(st.avatar,{outfit:'noelElbise',head:'noelSapka',shoes:'karBot',coat:'yok'});
+ st.owned=[...new Set([...(st.owned||[]),'outfit:noelElbise','head:noelSapka','shoes:karBot'])];return st;}
 function outfitSVG(o,s,oc){
  const sh=shade(oc,-30);
  let p=`<path d="M34 240 C34 196 56 172 86 166 L114 166 C144 172 166 196 166 240Z" fill="${oc}" ${o==='ceket'||o==='astronot'?'stroke="#d3dbe5" stroke-width="1.5"':''}/>
@@ -1180,6 +1229,7 @@ function outfitSVG(o,s,oc){
  if(o==='kahraman')p+=`${starP(100,208,16,'#ffd166')}<path d="M44 236 L156 236" stroke="#ffd166" stroke-width="7"/><path d="M84 167 Q100 178 116 167" stroke="#ffd166" stroke-width="4" fill="none"/>`;
  if(o==='denizci')p+=`<path d="M70 168 L100 206 L130 168 L150 182 L118 210 L100 214 L82 210 L50 182Z" fill="#2f417f"/><path d="M62 180 L96 206 M138 180 L104 206" stroke="#fff" stroke-width="2.5"/><path d="M100 206 L92 224 L100 220 L108 224Z" fill="#ff4d6d"/>`;
  if(o==='mont')p+=`${[188,204,220].map(y=>`<path d="M44 ${y} Q100 ${y+6} 156 ${y}" stroke="${shade(oc,-25)}" stroke-width="2" fill="none"/>`).join('')}<path d="M100 172 L100 240" stroke="${shade(oc,-35)}" stroke-width="2.5"/><path d="M72 170 C80 160 120 160 128 170 C124 180 76 180 72 170Z" fill="#fff"/><circle cx="76" cy="172" r="5" fill="#fff"/><circle cx="124" cy="172" r="5" fill="#fff"/>`;
+ p+=topExtra(o);
  return p;
 }
 function hoodBack(oc){return `<path d="M38 124 C30 52 68 20 100 20 C132 20 170 52 162 124 C160 150 146 168 100 170 C54 168 40 150 38 124Z" fill="${shade(oc,-10)}"/>
@@ -1227,6 +1277,7 @@ function glassesSVG(g){if(!g||g==='yok')return '';
  const c=g==='pembe'?'#ff5fa2':'#3fa9f5';
  return `<g fill="none" stroke="${c}" stroke-width="3.2"><circle cx="81" cy="106" r="15" fill="#fff" fill-opacity=".12"/><circle cx="119" cy="106" r="15" fill="#fff" fill-opacity=".12"/><path d="M96 104 Q100 100 104 104 M66 103 L52 100 M134 103 L148 100" stroke-linecap="round"/></g>`;}
 function headAcc(h){
+ if(h==='noelSapka')return `<path d="M54 66 Q66 14 112 18 Q156 24 170 74 Q146 48 146 66Z" fill="#d62839"/><path d="M52 68 Q100 40 148 68" stroke="#fff" stroke-width="15" fill="none" stroke-linecap="round"/><circle cx="170" cy="76" r="11" fill="#fff"/>`;
  if(h==='kurdele')return `<path d="M100 40 L76 26 Q70 40 76 54 Z M100 40 L124 26 Q130 40 124 54 Z" fill="#ff5fa2" stroke="#e0407f" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="40" r="7" fill="#ff7eb6" stroke="#e0407f" stroke-width="2"/>`;
  if(h==='cicekTac')return `<path d="M56 70 C62 42 138 42 144 70" stroke="#4fd8a8" stroke-width="4" fill="none"/>${[[60,64,'#ff7eb6'],[74,50,'#ffd166'],[90,44,'#8e6cff'],[110,44,'#ff7eb6'],[126,50,'#8ee3ff'],[140,64,'#ffd166']].map(([x,y,c])=>flowerG(x,y,c,6)).join('')}`;
  if(h==='kelebekToka')return `<g transform="translate(132 60)"><path d="M0 0 C-14 -16 -22 -4 -12 4 C-20 12 -8 18 0 6 C8 18 20 12 12 4 C22 -4 14 -16 0 0Z" fill="#8ee3ff" stroke="#3fa9f5" stroke-width="1.5"/><path d="M0 -6 L0 10" stroke="#2f417f" stroke-width="3" stroke-linecap="round"/><circle cx="-9" cy="-3" r="2.5" fill="#fff"/><circle cx="9" cy="-3" r="2.5" fill="#fff"/></g>`;
@@ -1242,13 +1293,13 @@ function headAcc(h){
 function armsUp(oc,s){return `<g class="arms-up"><path d="M60 196 Q36 168 30 126 M140 196 Q164 168 170 126" stroke="${oc}" stroke-width="17" fill="none" stroke-linecap="round"/><circle cx="29" cy="117" r="9.5" fill="${s}"/><circle cx="171" cy="117" r="9.5" fill="${s}"/></g>`;}
 function avatarSVG(c,crop){
  const hc=avItem('hairColor',c.hairColor),sk=avItem('skin',c.skin),ey=avItem('eyes',c.eyes);
- const hb=hc[1],hl=hc[2],s=sk[1],ss=sk[2],oc=OUTFIT_COLOR[c.outfit]||'#fff';
+ const hb=hc[1],hl=hc[2],s=sk[1],ss=sk[2],oc=COATS[c.coat]||OUTFIT_COLOR[c.outfit]||'#fff';
  const browC=['pembe','mor'].includes(c.hairColor)?'#4a2f1d':shade(hb,-28);
  const L=hairLayers(c.hair,hb,hl);const id='avc'+(++AVUID);
  const full=crop==='full';const vb=crop==='head'?'32 8 136 136':full?'0 0 200 336':'0 0 200 240';
  return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><clipPath id="${id}"><ellipse cx="100" cy="98" rx="50" ry="54"/></clipPath></defs>
  <g class="sway">${L.back}</g>
- <g class="body-g">${c.outfit==='unicorn'?hoodBack(oc):c.outfit==='yagmurluk'?hoodPlain(oc):c.outfit==='kahraman'?capeSVG(full):''}<rect x="88" y="130" width="24" height="46" rx="10" fill="${s}"/><path d="M88 148 Q100 160 112 148 L112 158 Q100 168 88 158Z" fill="${ss}" opacity=".55"/>${full?legsSVG(c.outfit,c.shoes):''}${outfitSVG(c.outfit,s,oc)}${neckSVG(c.neck,c.outfit)}${full?armsDown(oc,s,c.wrist):''}${bagSVG(c.bag)}</g>
+ <g class="body-g">${c.outfit==='unicorn'?hoodBack(oc):c.outfit==='yagmurluk'?hoodPlain(oc):c.outfit==='kahraman'?capeSVG(full):''}<rect x="88" y="130" width="24" height="46" rx="10" fill="${s}"/><path d="M88 148 Q100 160 112 148 L112 158 Q100 168 88 158Z" fill="${ss}" opacity=".55"/>${full?legsSVG(c.outfit,c.shoes,c.bottom,s):''}${outfitSVG(c.outfit,s,OUTFIT_COLOR[c.outfit]||'#fff')}${neckSVG(c.neck,c.outfit)}${coatSVG(c.coat,full)}${full?armsDown(oc,s,c.wrist):''}${bagSVG(c.bag)}</g>
  <g class="sway">${L.mid}
   <ellipse cx="51" cy="106" rx="8" ry="11" fill="${s}"/><ellipse cx="52.5" cy="107" rx="4" ry="6" fill="${ss}" opacity=".6"/>
   <ellipse cx="149" cy="106" rx="8" ry="11" fill="${s}"/><ellipse cx="147.5" cy="107" rx="4" ry="6" fill="${ss}" opacity=".6"/>
@@ -1259,13 +1310,17 @@ function avatarSVG(c,crop){
 }
 const LEG_COLOR={ceket:'#4a63b8',kedi:'#4a63b8',yildiz:'#2f417f',astronot:'#dfe5ee',unicorn:'#b39dff',prenses:'#ffd1e6',
  esofman:'#ff6b8b',pijama:'#b8e1ff',cicekElbise:'#ffe8f0',yagmurluk:'#4a63b8',denizci:'#2f417f',mont:'#4a63b8',balerin:'#ffd1e6',kahraman:'#3b2a9a'};
-function legsSVG(o,shoe){const lc=LEG_COLOR[o]||'#4a63b8';
+function legsSVG(o,shoe,bottom,skin){const bt=DRESSES.includes(o)?null:BOTTOMS[bottom];const lc=bt&&!bt[1]?bt[0]:(bt?skin:(DRESS_DECO[o]?'#fff':LEG_COLOR[o]||'#4a63b8'));
  const leg=(cls,x)=>{let s=`<rect x="${x-10}" y="232" width="20" height="88" rx="9" fill="${lc}" stroke="${shade(lc,-25)}" stroke-width="1.2"/>`;
-  if(shoe==='bot')s+=`<rect x="${x-12}" y="290" width="25" height="36" rx="8" fill="#8e6cff" stroke="#6b4bf0" stroke-width="1.5"/><path d="M${x-14} 330 Q${x-14} 318 ${x+1} 318 Q${x+18} 319 ${x+19} 330Z" fill="#8e6cff"/><rect x="${x-15}" y="327" width="35" height="6" rx="3" fill="#4a2fb5"/><rect x="${x-12}" y="294" width="25" height="5" fill="#ffd1e6"/>`;
+  if(bt&&bt[1]===2)s+=`<rect x="${x-11}" y="232" width="22" height="34" rx="7" fill="${bt[0]}"/>`;
+  const ns=newShoe(shoe,x);if(ns)s+=ns;
+  else if(shoe==='bot')s+=`<rect x="${x-12}" y="290" width="25" height="36" rx="8" fill="#8e6cff" stroke="#6b4bf0" stroke-width="1.5"/><path d="M${x-14} 330 Q${x-14} 318 ${x+1} 318 Q${x+18} 319 ${x+19} 330Z" fill="#8e6cff"/><rect x="${x-15}" y="327" width="35" height="6" rx="3" fill="#4a2fb5"/><rect x="${x-12}" y="294" width="25" height="5" fill="#ffd1e6"/>`;
   else{const col=shoe==='parlak'?'#ffd166':'#ff7eb6';s+=`<path d="M${x-14} 328 Q${x-14} 312 ${x+1} 312 Q${x+17} 313 ${x+18} 328Z" fill="${col}"/><rect x="${x-15}" y="325" width="34" height="6" rx="3" fill="#fff"/>`;
    if(shoe==='parlak')s+=starP(x-4,319,3.5,'#fff')+starP(x+8,322,2.5,'#fff8d6');}
   return `<g class="leg ${cls}">${s}</g>`;};
  let p=leg('leg-l',87)+leg('leg-r',113);
+ if(bt&&bt[1]===1){const tul=bottom==='tulEtek';p+=`<path d="M56 232 L${tul?30:40} ${tul?288:276} Q100 ${tul?302:290} ${tul?170:160} ${tul?288:276} L144 232Z" fill="${bt[0]}" opacity="${tul?.85:1}"/>`+(bottom==='yildizEtek'?starP(70,262,7,'#ffe566')+starP(105,272,6,'#ffe566')+starP(134,258,7,'#ffe566'):'');}
+ if(DRESS_DECO[o]){const[trim,ic]=DRESS_DECO[o];p+=`<path d="M52 230 L30 288 Q100 302 170 288 L148 230Z" fill="${OUTFIT_COLOR[o]}"/><path d="M30 288 Q100 302 170 288" stroke="${trim}" stroke-width="${o==='noelElbise'?11:5}" fill="none" stroke-linecap="round"/>${ic?`<text x="100" y="272" font-size="26" text-anchor="middle">${ic}</text>`:''}`;}
  if(o==='prenses'||o==='cicekElbise'){const [f,st]=o==='prenses'?[OUTFIT_COLOR.prenses,'#ffd166']:['#ffe08a','#ff7eb6'];
   p+=`<path d="M46 230 C40 252 32 272 26 290 Q100 302 174 290 C168 272 160 252 154 230Z" fill="${f}"/><path d="M26 290 Q100 302 174 290" stroke="${st}" stroke-width="3" fill="none"/>${o==='cicekElbise'?flowerG(60,276,'#ff7eb6')+flowerG(100,284,'#8e6cff')+flowerG(140,276,'#4fd8a8'):''}`;}
  if(o==='balerin')p+=`<path d="M40 232 Q20 252 18 264 Q100 282 182 264 Q180 252 160 232Z" fill="#ffd1e6" opacity=".92"/><path d="M44 234 Q28 250 26 258 Q100 274 174 258 Q172 250 156 234Z" fill="#ffc2dd"/><path d="M28 262 Q48 270 60 260 Q75 274 90 262 Q105 276 120 262 Q135 274 150 260 Q160 270 174 262" stroke="#fff" stroke-width="2" fill="none" opacity=".85"/>`;
@@ -1302,12 +1357,15 @@ function avatarEditor(){
  const isMakeup=cat=>!!MAKEUP_ICON[cat];
  const emoIcon=(cat,id)=>cat==='pet'?(PET_EMOJI[id]||'🚫'):(FX_ICON[id]||'🚫');
  // Önizlemede normal gözlük ile güneş gözlüğü üst üste binmesin.
- const withItem=(cat,id)=>{const pv={...c,[cat]:id};if(cat==='glasses')pv.sun='yok';if(cat==='sun')pv.glasses='yok';return pv;};
+ const withItem=(cat,id)=>{const pv={...c,[cat]:id};if(cat==='bottom'&&DRESSES.includes(pv.outfit))pv.outfit='ceket';if(cat==='outfit')pv.coat=id==='mont'?'yok':pv.coat;if(cat==='glasses')pv.sun='yok';if(cat==='sun')pv.glasses='yok';return pv;};
  const optHTML=(cat,it)=>{const id=it[0],cost=avCost(it),own=avOwned(cat,id),sel=c[cat]===id,pr=avPrice(it);
   const prev=isColor(cat)?`<span class="sw" style="background:${it[1]}"></span>`:isEmo(cat)?`<div class="thumb emo"><span>${emoIcon(cat,id)}</span><small>${esc(it[1])}</small></div>`:`<div class="thumb">${avatarSVG(withItem(cat,id),full?'full':'head')}</div>`;
-  const showName=isMakeup(cat)||cat==='sun';
+  const showName=isMakeup(cat)||['sun','outfit','bottom','coat','shoes'].includes(cat);
   return `<button class="avopt ${sel?'sel':''} ${own?'':'lock'} ${pr.cur==='gem'?'gemitem':''}" data-cat="${cat}" data-id="${id}">${prev}${showName?`<span class="avname">${esc(it[1])}</span>`:''}${own?'':`<span class="cost">🔒 ${CUR[pr.cur].ic}${cost}</span>`}${pr.cur==='gem'&&own?'<span class="gemtag">💎</span>':''}</button>`;};
- const optsHTML=avCat==='makeup'
+ const grp=(label,cat,f)=>`<section class="mksec"><h3 class="mkhead">${label}</h3><div class="avopts">${AVC[cat].filter(f||(()=>true)).map(it=>optHTML(cat,it)).join('')}</div></section>`;
+ const optsHTML=avCat==='outfit'
+  ?`<div class="mklist">${grp('👕 Üstler','outfit',i=>!DRESSES.includes(i[0])&&i[0]!=='mont')}${grp('👖 Altlar','bottom')}${grp('👗 Elbiseler','outfit',i=>DRESSES.includes(i[0]))}${grp('🧥 Montlar','coat')}<div class="avopts">${optHTML('outfit',avItem('outfit','mont'))}</div></div>`
+  :avCat==='makeup'
   ?`<div class="mklist">${MAKEUP_GROUPS.map(([cat,label,ic])=>`<section class="mksec"><h3 class="mkhead"><span>${ic}</span>${label}</h3><div class="avopts">${AVC[cat].map(it=>optHTML(cat,it)).join('')}</div></section>`).join('')}</div>`
   :`<div class="avopts">${AVC[avCat].map(it=>optHTML(avCat,it)).join('')}</div>`;
  app.innerHTML=`<div class="topbar"><button class="iconbtn" id="back">🏠</button><div class="title" style="margin:0">👧 Avatarım</div><div style="display:flex;gap:8px"><div class="pill stars">⭐ ${S.stars}</div><div class="pill gems">💎 ${S.gems||0}</div></div></div>
@@ -1320,7 +1378,7 @@ function avatarEditor(){
  $('#back').onclick=home;
  $$('.avtab').forEach(b=>b.onclick=()=>{sfx.tap();avCat=b.dataset.c;avatarEditor();speak([sayTab(avCat)]);});
  $$('.avopt').forEach(b=>b.onclick=()=>{const cat=b.dataset.cat,id=b.dataset.id;
-  const apply=()=>{S.avatar[cat]=id;if(cat==='glasses'&&id!=='yok')S.avatar.sun='yok';if(cat==='sun'&&id!=='yok')S.avatar.glasses='yok';};
+  const apply=()=>{S.avatar[cat]=id;if(cat==='bottom'&&id!=='yok'&&DRESSES.includes(S.avatar.outfit))S.avatar.outfit='ceket';if(id==='mont')S.avatar.coat='yok';if(cat==='glasses'&&id!=='yok')S.avatar.sun='yok';if(cat==='sun'&&id!=='yok')S.avatar.glasses='yok';};
   if(avOwned(cat,id)){apply();save();sfx.tap();avatarEditor();avAct($('#bigav'),'cheer',1100);return;}
   const it=avItem(cat,id),pr=avPrice(it),cost=pr.n,C=CUR[pr.cur];
   const prev=isColor(cat)?`<span class="sw" style="background:${it[1]};width:120px;height:120px;display:inline-block"></span>`:isEmo(cat)?`<div style="font-size:110px;line-height:1.1">${emoIcon(cat,id)}</div><p style="margin:0">${esc(it[1])}</p>`:`<div style="width:${full?130:170}px;height:${full?218:170}px;margin:0 auto">${avatarSVG(withItem(cat,id),full?'full':'head')}</div>`;
@@ -1410,7 +1468,8 @@ function home(){
   ${goalBar()}
   ${capped?`<div class="banner">🌙 Bugünkü kumbaran doldu! Yarın yeni paralar seni bekliyor. İstersen oynamaya devam et, yıldız toplarsın ⭐</div>`:''}
   <div class="planets">${Object.entries(ACTS).map(([id,a])=>`<button class="planet" data-id="${id}" style="--c:${a.color}"><div class="pemoji">${a.emoji}</div><div class="pname">${a.name}</div><div class="psub">${a.sub}</div><div class="pdots">${'●'.repeat(Math.min(6,d.acts[id]||0))}</div></button>`).join('')}</div>
-  <h3 class="sect">✨ Bonuslar</h3>
+  <button class="xmcard" id="bXmas"><span>🎄🎅🦌🎁🎆</span><div class="y27" aria-label="2027">${[...'2027'].map((d,i)=>`<i style="animation-delay:-${i*.25}s">${d}</i>`).join('')}${'❄✨❄✨❄❄✨❄'.split('').map((f,i)=>`<em style="left:${i*13}%;animation-delay:-${(i*.7)%3}s">${f}</em>`).join('')}</div><b>Yılbaşı — Yeni Yıl Kutlaması</b></button>
+   <h3 class="sect">✨ Bonuslar</h3>
   <div class="bonuses">
    <button class="bonus ${d.levels>=2?'':'locked'}" id="bBalloon">🎈<span>Balon Yağmuru</span><small>${d.levels>=2?((d.games||0)<2?'Bonus para!':'Sadece eğlence'):`🔒 ${2-d.levels} bölüm daha`}</small></button>
    <button class="bonus ${d.mystery?'used':(d.levels>=3?'glow':'locked')}" id="bBox">🎁<span>Gizemli Kutu</span><small>${d.mystery?'Yarın yine gel':(d.levels>=3?'Açmaya hazır!':`🔒 ${3-d.levels} bölüm daha`)}</small></button>
@@ -1424,12 +1483,73 @@ function home(){
  $$('.planet').forEach(b=>b.onclick=()=>{sfx.tap();startLevel(b.dataset.id);});
  $('#coinbtn').onclick=bank;$('#gear').onclick=()=>pinGate(parentPanel);
  $('#bBalloon').onclick=balloonGame;$('#bBox').onclick=mysteryBox;$('#bMsg').onclick=messageScreen;$('#bAlbum').onclick=album;
- $('#bAv').onclick=avatarEditor;$('#hav').onclick=avatarEditor;
+ $('#bXmas').onclick=()=>{sfx.tap();xmasScreen();};$('#bAv').onclick=avatarEditor;$('#hav').onclick=avatarEditor;
  if(!greeted){greeted=true;later(()=>speak([PH('greet')]),300);}
  const pend=S.messages.filter(m=>m.status==='rewarded'&&!m.notified);
  if(pend.length){pend.forEach(m=>m.notified=true);save();const sum=pend.reduce((a,m)=>a+(m.bonus||0),0);
   later(()=>{overlay(`<div class="mbox"><div class="big">💌</div><p>Mesajın okundu!</p><h2>+${fmt(sum)}</h2><button class="btn" id="okm">Yaşasın!</button></div>`);
    confetti();sfx.win();speak([PH('msgRead')]);$('#okm').onclick=closeOverlay;},700);}
+}
+
+/* ================= Yılbaşı ================= */
+const XM={
+ tree:['🎄 Çam Ağacı',[['klasik','Klasik çam',0,'🎄'],['karli','Kar kaplı çam',20,'❄️'],['pembe','Pembe şeker ağacı',35,'🍭'],['altin','Altın ışıltılı çam',50,'✨'],['gokkusagi','Gökkuşağı çamı',60,'🌈']]],
+ orn:['🔴 Süsler',[['klasik','Kırmızı-altın klasik',0,'🔴'],['kar','Mavi kar taneleri',20,'❄️'],['seker','Şeker ve fiyonk',25,'🎀'],['top','Renkli şeker topları',20,'🍬'],['yildiz','Yıldız yağmuru',30,'🌟'],['elmas','Elmas süsler',50,'💎']]],
+ santa:['🎅 Noel Baba',[['yok','Yok',0,'🚫'],['klasik','Klasik',30,'🎅'],['sallar','El sallayan',35,'👋'],['torba','Hediye torbalı',40,'🎁'],['kemer','Altın kemerli',50,'🏅']]],
+ sled:['🦌 Geyikli Kızak',[['yok','Yok',0,'🚫'],['kirmizi','Kırmızı kızak',35,'🛷'],['rudolf','Rudolf’un kızağı',45,'🔴'],['altin','Altın kızak',50,'🥇'],['gumus','Gümüş kızak',55,'🥈'],['gece','Yıldızlı gece kızağı',60,'🌌']]],
+ on:['🎁 Sürprizler',[['adam','Kardan adam',20,'⛄'],['hediye','Hediye yığını',15,'🎁'],['celenk','Çelenk ve ışıklar',25,'💡'],['fisek','Havai fişek',35,'🎆'],['kure','Kar küresi',40,'🔮']]]};
+const XM_TREE={klasik:['#1f8a4c'],karli:['#2f8f6b'],pembe:['#ff8fc4'],altin:['#d9a520'],gokkusagi:['#ff6b6b','#ffd166','#4fd8a8','#6ec8ff']};
+const XM_ORN={klasik:['●',['#e63946','#ffd166'],'★'],kar:['❄',['#bfe8ff','#6ec8ff'],'❄'],seker:['🎀 🍬',null,'🎀'],top:['●',['#ff5fa2','#8ee3ff','#b388ff','#fff176'],'🍭'],yildiz:['★',['#ffe566','#fff'],'🌟'],elmas:['◆',['#8ee3ff','#fff','#e0c3ff'],'💎']};
+const XM_SLED={kirmizi:['#d62839',1],rudolf:['#e8384f',1],altin:['#e6b422',2],gumus:['#c3ced9',2],gece:['#3b2f7d',2]};
+const em=(x,y,s,e,extra='')=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" ${extra}>${e}</text>`;
+function xmasSVG(x){
+ const tc=XM_TREE[x.tree],[sym,cols,top]=XM_ORN[x.orn],has=k=>x.on.includes(k);
+ let o='';
+ for(let i=0;i<40;i++)o+=`<circle class="xsnow" cx="${(i*97)%400}" cy="${(i*53)%270}" r="${1+i%3*.7}" fill="#fff" style="animation-delay:-${(i%9)*.8}s"/>`;
+ const tier=[[50,115,42],[85,170,58],[130,230,75]].map(([a,b,w],i)=>`<path d="M130 ${a} L${130+w} ${b} Q130 ${b+14} ${130-w} ${b}Z" fill="${tc[i%tc.length]}"/>`+(x.tree==='karli'?`<path d="M${130-w} ${b} Q130 ${b+14} ${130+w} ${b}" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/>`:'')).join('');
+ const spots=[[130,82],[112,104],[149,106],[105,146],[134,134],[160,156],[89,205],[121,183],[152,197],[178,214],[127,220],[97,164]];
+ const icons=sym.split(' ');
+ const orn=spots.map(([a,b],i)=>cols?em(a,b,15,sym,`fill="${cols[i%cols.length]}"`):em(a,b,14,icons[i%icons.length])).join('');
+ let sled='';
+ if(x.sled!=='yok'){const[c,n]=XM_SLED[x.sled];
+  sled=(n>1?em(372,238,36,'🦌'):'')+em(345,250,42,'🦌')+(x.sled==='rudolf'?'<circle cx="327" cy="227" r="5" fill="#ff1f3d" class="xblink"/>':'')
+  +`<path d="M305 250 L330 238" stroke="#8a5a2b" stroke-width="2" fill="none"/><path d="M225 232 q5 -12 14 0 h48 q14 -2 16 -22 q14 26 -10 46 h-58 q-12 -6 -10 -24Z" fill="${c}" stroke="#fff" stroke-width="2"/><path d="M225 266 h75 q18 0 14 -13" stroke="#ffd166" stroke-width="4" fill="none" stroke-linecap="round"/>`
+  +(x.sled==='gece'?em(268,249,15,'★','fill="#ffe566"'):'');}
+ let santa='';
+ if(x.santa!=='yok'){const sx=x.sled!=='yok'?262:235,sy=x.sled!=='yok'?232:252;
+  santa=em(sx,sy,48,'🎅')+(x.santa==='sallar'?`<g class="xblink">${em(sx+30,sy-22,24,'👋')}</g>`:'')+(x.santa==='torba'?em(sx-30,sy,28,'🎒'):'')+(x.santa==='kemer'?`<rect x="${sx-17}" y="${sy-7}" width="34" height="7" rx="3" fill="#ffd166" stroke="#8a6200"/>`:'');}
+ return `<svg viewBox="0 0 400 300" style="width:100%;max-width:680px;display:block;margin:0 auto;border-radius:24px">
+  <rect width="400" height="300" fill="#14123f"/>${em(350,55,38,'🌙')}${em(35,40,14,'✨')}${em(290,90,11,'⭐')}
+  <path d="M0 252 Q100 230 200 255 T400 250 V300 H0Z" fill="#eef6ff"/>
+  <rect x="120" y="228" width="20" height="32" fill="#7a4a24"/>${tier}${orn}${em(130,57,27,top,'fill="#ffd166"')}
+  ${x.tree==='altin'?em(75,110,18,'✨','class="xblink"')+em(190,140,18,'✨','class="xblink"'):''}
+  ${has('celenk')?em(32,115,38,'💚')+em(32,108,18,'🎀')+Array.from({length:12},(_,i)=>`<circle class="xblink" cx="${15+i*34}" cy="${10+(i%2)*8}" r="5" fill="${['#ff5f6d','#ffd166','#4fd8a8','#6ec8ff'][i%4]}" style="animation-delay:-${i*.2}s"/>`).join(''):''}
+  ${has('fisek')?`<g class="xblink">${em(230,75,42,'🎆')}${em(60,75,32,'🎇')}</g>`:''}
+  ${sled}${santa}
+  ${has('adam')?em(36,277,48,'⛄'):''}
+  ${has('hediye')?em(100,281,30,'🎁')+em(155,283,34,'🎁')+em(130,290,24,'🎁'):''}
+  ${has('kure')?em(202,288,36,'🔮')+em(202,281,13,'🏠'):''}
+  ${o}</svg>`;
+}
+let xmCat='tree';
+function xmasScreen(){
+ stopAll();const x=S.xmas,items=XM[xmCat][1];
+ app.innerHTML=`<div class="topbar"><button class="iconbtn" id="back">🏠</button><div class="title" style="margin:0">🎄 Yılbaşı</div><div class="pill gems">💎 ${S.gems||0}</div></div>
+  ${xmasSVG(x)}
+  <div class="avtabs" style="margin-top:12px;justify-content:center">${Object.entries(XM).map(([k,v])=>`<button class="avtab ${k===xmCat?'on':''}" data-c="${k}">${v[0]}</button>`).join('')}</div>
+  <div class="avopts">${items.map(([id,nm,cost,ic])=>{const own=!cost||S.settings.avatarAllFree||S.owned.includes('x:'+xmCat+':'+id),sel=xmCat==='on'?x.on.includes(id):x[xmCat]===id;
+   return `<button class="avopt ${sel?'sel':''} ${own?'':'lock'}" data-id="${id}"><div class="thumb emo"><span>${ic}</span><small>${nm}</small></div>${own?'':`<span class="cost">🔒 💎${cost}</span>`}</button>`;}).join('')}</div>`;
+ $('#back').onclick=home;
+ $$('.avtab').forEach(b=>b.onclick=()=>{sfx.tap();xmCat=b.dataset.c;xmasScreen();});
+ $$('.avopt').forEach(b=>b.onclick=()=>{
+  const cat=xmCat,id=b.dataset.id,[,nm,cost,ic]=XM[cat][1].find(i=>i[0]===id),key='x:'+cat+':'+id;
+  const apply=()=>{if(cat==='on')x.on=x.on.includes(id)?x.on.filter(v=>v!==id):[...x.on,id];else x[cat]=id;save();xmasScreen();};
+  if(!cost||S.settings.avatarAllFree||S.owned.includes(key)){sfx.tap();apply();return;}
+  const gems=S.gems||0,ok=gems>=cost;
+  overlay(`<div class="mbox"><div class="big">${ic}</div><p>${nm}<br>💎 ${ok?cost:(cost-gems)+' elmas daha topla!'}</p><div class="row">${ok?'<button class="btn" id="buy">Aç ✨</button>':''}<button class="btn ghost" style="color:var(--ink);background:#ece6ff" id="nob">${ok?'Vazgeç':'Tamam'}</button></div></div>`);
+  speak([PH(ok?'buyAsk':'buyNoGem')]);$('#nob').onclick=closeOverlay;
+  if(ok)$('#buy').onclick=()=>{S.gems-=cost;S.owned.push(key);closeOverlay();sfx.win();confetti(30);apply();};
+ });
 }
 
 /* ================= Bonuslar ================= */
@@ -1562,7 +1682,7 @@ function readSpeedSec(){
   <p style="margin:4px 0">Bugün: <b>${rows[13].w||'—'}</b> kelime/dk · 14 gün ortalaması: <b>${avg}</b> · En iyi gün: <b>${Math.max(...vals.map(r=>r.w))}</b></p>
   <div class="pweek" style="height:130px">${rows.map(r=>`<div title="${r.n} kelime"><i style="height:${Math.round(r.w/mx*78)}%;background:#ff6b8b"></i>${r.w||''}<br>${r.lab}</div>`).join('')}</div>
   <p class="muted">Sadece ilk denemede ve yardımsız doğru okunan cümleler sayılır; süreye resmi seçme anı da dahildir, yani gerçek okuma hızı biraz daha yüksektir. Kaynaklar 1. sınıf sonu için kabaca dakikada 40-60 kelime gösteriyor, ama asıl önemli olan Hanzade'nin kendi çizgisinin yükselmesi. Rekoru kayıtlı cümle sayısı: ${recs}.</p>`
-  :'<p class="muted">Henüz veri yok. Kitap Gezegeni oynandıkça burada günlük okuma hızı (kelime/dakika) görünür.</p>'}
+  :'<p class="muted">Henüz veri yok. Kitap ve Cümle Gezegeni oynandıkça burada günlük okuma hızı (kelime/dakika) görünür.</p>'}
   <p style="margin:8px 0 4px">${adapt}</p>
   <label>Kitap ve Cümle Gezegeni sürelerini okuma hızına göre ayarla<input type="checkbox" id="adapt" ${S.settings.adaptiveTime===false?'':'checked'}></label></section>`;}
 function parentPanel(){
@@ -1675,7 +1795,7 @@ function parentPanel(){
   if(!confirm(`Şunlar silinecek: ${pick.join(', ')}.\n\nBu geri alınamaz; bulut yedeği de güncellenir. Devam edilsin mi?`))return;
   const d=defaults();
   if(on('rp-learn')){S.stats={};S.days={};S.streak=d.streak;S.bookBest={};}
-  if(on('rp-stars')){S.stars=d.stars;S.gems=0;S.stickers=[];S.owned=[];Object.keys(S.avatar).forEach(k=>{if(AVC[k]&&!avOwned(k,S.avatar[k]))S.avatar[k]=d.avatar[k];});}
+  if(on('rp-stars')){S.stars=d.stars;S.gems=0;S.stickers=[];S.owned=[];S.xmas=d.xmas;Object.keys(S.avatar).forEach(k=>{if(AVC[k]&&!avOwned(k,S.avatar[k]))S.avatar[k]=d.avatar[k];});}
   if(on('rp-money')){S.balance=0;S.ledger=[];Object.values(S.days).forEach(x=>{x.earned=0;});}
   if(on('rp-msg'))S.messages=[];
   if(on('rp-clips')){for(const k of [...CLIPS]){try{await clipDel(k);}catch(e){}CLIPS.delete(k);BUF.delete(k);cloudClipDel(k);}CLOUD.clipCount=0;}
