@@ -409,11 +409,7 @@ const WORDS=[
  ['tren','🚆',0],['bisiklet','🚲',0],['balon','🎈',1],['hediye','🎁',1],['mektup','✉️',1],['telefon','📱',1],['muz','🍌',1],['kelebek','🦋',0],
  ['penguen','🐧',0],['ahtapot','🐙',0],['dede','👴',0],['lamba','💡',1],['kurabiye','🍪',1],['karınca','🐜',0],['salyangoz','🐌',0]
 ];
-const SENTENCES=[
- {t:'Ela, {w} al.'},{t:'Ali, {w} al.'},{t:'Anne, {w} al.'},{t:'Kerem, {w} al.'},{t:'Emel, {w} al.'},
- {t:'Ali bir {w} aldı.'},{t:'Ela {w} istedi.'},{t:'Babam {w} getirdi.'},
- {t:'Bu bir {w}.',any:1},{t:'Orada bir {w} var.',any:1}
-];
+/* Cümle Gezegeni cümleleri Kitap Gezegeni'ndeki metinlerden gelir. */
 const STICKERS=['🦄','🐱','🚀','🪐','🌈','⭐','🌙','👩‍🚀','🐈','🧁','🎀','🦋','🌸','🍭','🛸','☄️','🌟','🐰','🐼','🦊','🐧','🍓','🎠','👑','💎','🌻','🐬','🦕','🍩','🌍','🐞','🐢','🦉','🍉','🎨','🧸'];
 const PRAISE=['Harika!','Süpersin!','Aferin!','Bravo!','Çok güzel!','Yıldız gibisin!','Muhteşem!'];
 const PHR={
@@ -424,7 +420,7 @@ const PHR={
  boxTap:'Kutuya dokun!',boxOpen:'Sürpriz! Bak ne çıktı!',boxTomorrow:'Gizemli kutu yarın yine gelecek.',
  msgStart:'Mesajını yaz, sonra gönder.',msgShort:'Biraz daha yaz.',msgSent:'Mesajın gitti! Okununca kumbarana para gelecek.',msgRead:'Mesajın okundu! Kumbarana para geldi!',empty:'Henüz bir şey yazmadın.',
  bank:'Bu benim kumbaram!',buyAsk:'Bunu açalım mı?',buyNo:'Biraz daha yıldız toplamam lazım!',
- buyNoGem:'Elmas için Kitap Gezegeni’nde okumalıyım!',bookTime:'Süre doldu ama bitirebilirsin!',buyYes:'Yaşasın! Çok yakıştı!'
+ buyNoGem:'Elmas için Kitap ya da Cümle Gezegeni’nde okumalıyım!',bookTime:'Süre doldu ama bitirebilirsin!',buyYes:'Yaşasın! Çok yakıştı!'
 };
 
 /* ================= Kayıt ================= */
@@ -688,23 +684,41 @@ function qBuild(stage,q){
    if(pos===letters.length)q.right('d:'+t[0],W);}
   else q.wrong(b);});}
 
-function sentenceList(){const K=known();const P=pool();const objs=P.filter(w=>w[2]);
- const tpls=SENTENCES.filter(s=>readable(s.t.replace('{w}',''),K));const oT=tpls.filter(s=>!s.any),aT=tpls.filter(s=>s.any);
- const h=w=>[...w].reduce((a,c)=>a+c.charCodeAt(0),0);
- if(oT.length&&objs.length)return objs.map(w=>({w,s:oT[h(w[0])%oT.length].t.replace('{w}',w[0])}));
- if(aT.length)return P.slice(0,14).map(w=>({w,s:aT[h(w[0])%aT.length].t.replace('{w}',w[0])}));
- return [];}
+function sentenceList(){
+ const K=known();
+ const all=BOOK.flatMap(b=>b.t.map(s=>({s,a:b.a,id:b.id})));
+ const r=all.filter(x=>readable(x.s,K));
+ return r.length>=5?r:all;}
 function qSentence(stage,q){
- const P=pool();const SL=sentenceList();if(!SL.length)return qReadWord(stage,q);
- const x=wpick(SL,x=>'c:'+x.w[0],q.recent);const t=x.w,sentence=x.s;
- q.recent.add('c:'+t[0]);
- const opts=shuffle([t,...sample(P.filter(w=>w[1]!==t[1]),2)]);
- stage.innerHTML=`<div class="sentcard">${wordHTML(sentence)}</div><button class="hintbtn" id="hint">🔊 Yardım</button>
-  <div class="tiles">${opts.map(o=>`<button class="tile emoji" data-v="${esc(o[0])}">${o[1]}</button>`).join('')}</div>`;
+ const SL=sentenceList();if(!SL.length)return qReadWord(stage,q);
+ const it=wpick(SL,x=>'c:'+x.s,q.recent);q.recent.add('c:'+it.s);
+ const PICS=[...new Set(BOOK.map(b=>b.a))];
+ const CONF={'🐟':'🐠','🐠':'🐟','🍎':'🍓','🍓':'🍎','🕶️':'🤿','🤿':'🕶️'};
+ const opts=shuffle([it.a,...sample(PICS.filter(e=>e!==it.a&&e!==CONF[it.a]),2)]);
+ const LIM=bookLimits({t:it.s}),T1=LIM[4];
+ stage.innerHTML=`<div class="bk-timer"><span class="bk-clock">⏱ <b id="bkt">0</b> sn</span>
+   <div class="bk-bar">${LIM.map((t,i)=>`<span style="width:${(t-(i?LIM[i-1]:0))/T1*100}%;background:${GEM_COLORS[i]}"></span>`).join('')}<i id="bkn"></i></div>
+   <span class="bk-gem"><b id="bkg">5</b> 💎</span></div>
+  <div class="sentcard">${wordHTML(it.s)}</div><button class="hintbtn" id="hint">🔊 Yardım</button>
+  <div class="tiles">${opts.map(o=>`<button class="tile emoji" data-v="${o}">${o}</button>`).join('')}</div>`;
  if(q.index===0)later(()=>q.speak([]),250);
- const CS=[{k:'c:'+sentence,t:sentence}];
+ const t0=performance.now();let warned=false;
+ const sec=()=>(performance.now()-t0)/1000;
+ const gemsAt=s=>{const i=LIM.findIndex(t=>s<=t);let g=i<0?0:5-i;if(!q.firstTry)g=Math.max(0,g-1);if(q.hint)g=Math.min(g,2);return g;};
+ let lastG=5;
+ const tick=()=>{if(q.finished||!document.body.contains(stage))return;const s=sec();
+  $('#bkt',stage).textContent=Math.floor(s);const g=gemsAt(s);const el=$('#bkg',stage);el.textContent=g?g:'⏰';
+  if(g!==lastG){lastG=g;el.classList.remove('drop');void el.offsetWidth;el.classList.add('drop');}
+  $('#bkn',stage).style.left=Math.min(100,s/T1*100)+'%';
+  if(s>T1&&!warned){warned=true;bubble(PHR.bookTime,2600);}
+  later(tick,250);};
+ tick();
+ const CS=[{k:'c:'+it.s,t:it.s}];
  $('#hint',stage).onclick=e=>{q.hint=true;e.currentTarget.classList.add('usedh');speak(CS,.7);};
- bindChoice(stage,q,t[0],'c:'+t[0],CS);}
+ $$('.tile',stage).forEach(b=>b.onclick=()=>{if(q.finished)return;
+  if(b.dataset.v===it.a){const s=sec();q.gems=gemsAt(s);b.classList.add('correct');q.right('c:'+it.s,CS);}
+  else{b.classList.add('wrongc');q.wrong(b);}});
+}
 
 const fontReady=(document.fonts&&document.fonts.load)?Promise.race([Promise.all([document.fonts.load('700 80px Andika'),document.fonts.load('400 80px Andika')]),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):Promise.resolve();
 
@@ -954,7 +968,7 @@ const ACTS={
  oku:{name:'Okuma Gezegeni',sub:'Oku, resmi bul',emoji:'📖',color:'#4fd8a8',count:8,make:qReadWord,intro:'Kelimeyi oku, doğru resme dokun.'},
  yaz:{name:'Yazı Gezegeni',sub:'Parmağınla yaz',emoji:'✏️',color:'#ffd166',count:5,make:qTrace,intro:'Harfin üstünden parmağınla yaz.'},
  kur:{name:'Kelime Gezegeni',sub:'Duy, kelimeyi kur',emoji:'🔡',color:'#6ec8ff',count:6,make:qBuild,intro:'Kelimeyi dinle, harfleri sırayla diz.'},
- cumle:{name:'Cümle Gezegeni',sub:'Cümleyi oku',emoji:'💬',color:'#ff9f5a',count:6,make:qSentence,intro:'Cümleyi oku, doğru resme dokun.'},
+ cumle:{name:'Cümle Gezegeni',sub:'Hızlı oku, 💎 kazan',emoji:'💬',color:'#ff9f5a',count:6,make:qSentence,gem:true,intro:'Cümleyi oku, doğru resme dokun. Hızlı okursan daha çok elmas kazanırsın!'},
  kitap:{name:'Kitap Gezegeni',sub:'Hızlı oku, 💎 kazan',emoji:'📚',color:'#ff6b8b',count:6,make:qBook,gem:true,moneyMult:2,intro:'Cümleyi oku, sonra resmine dokun. Hızlı okursan daha çok elmas kazanırsın!'}
 };
 Object.keys(ACTS).forEach(k=>ACTS[k].id=k);
@@ -1183,7 +1197,7 @@ function avatarEditor(){
    $('#nob').onclick=closeOverlay;
    $('#buy').onclick=()=>{C.take(cost);S.owned.push(avCat+':'+id);S.avatar[avCat]=id;save();closeOverlay();sfx.win();confetti(30);avatarEditor();avAct($('#bigav'),'cheer',1600);speak([PH('buyYes')]);};
   }else{
-   overlay(`<div class="mbox">${prev}<p>${C.ic} ${cost-C.get()} ${C.name} daha topla!${pr.cur==='gem'?'<br><small>Elmaslar 📚 Kitap Gezegeni’nden kazanılır.</small>':''}</p><button class="btn" id="nob">Tamam</button></div>`);
+   overlay(`<div class="mbox">${prev}<p>${C.ic} ${cost-C.get()} ${C.name} daha topla!${pr.cur==='gem'?'<br><small>Elmaslar 📚 Kitap veya 💬 Cümle Gezegeni’nden kazanılır.</small>':''}</p><button class="btn" id="nob">Tamam</button></div>`);
    speak([PH(pr.cur==='gem'?'buyNoGem':'buyNo')]);$('#nob').onclick=closeOverlay;}
  });
 }
@@ -1417,7 +1431,7 @@ function readSpeedSec(){
   <p class="muted">Sadece ilk denemede ve yardımsız doğru okunan cümleler sayılır; süreye resmi seçme anı da dahildir, yani gerçek okuma hızı biraz daha yüksektir. Kaynaklar 1. sınıf sonu için kabaca dakikada 40-60 kelime gösteriyor, ama asıl önemli olan Hanzade'nin kendi çizgisinin yükselmesi. Rekoru kayıtlı cümle sayısı: ${recs}.</p>`
   :'<p class="muted">Henüz veri yok. Kitap Gezegeni oynandıkça burada günlük okuma hızı (kelime/dakika) görünür.</p>'}
   <p style="margin:8px 0 4px">${adapt}</p>
-  <label>Kitap Gezegeni sürelerini okuma hızına göre ayarla<input type="checkbox" id="adapt" ${S.settings.adaptiveTime===false?'':'checked'}></label></section>`;}
+  <label>Kitap ve Cümle Gezegeni sürelerini okuma hızına göre ayarla<input type="checkbox" id="adapt" ${S.settings.adaptiveTime===false?'':'checked'}></label></section>`;}
 function parentPanel(){
  stopAll();const s=S.settings,sy=window.scrollY;const K=known();
  const readableCount=WORDS.filter(w=>readable(w[0],K)).length;
